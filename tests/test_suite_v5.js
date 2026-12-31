@@ -124,9 +124,7 @@ test('6. [体验导演] 普通难度下防止第3个敌人过度集火同一名�
     { id: 'hit_r1', endPos: { x: 1, y: 1 }, predicted: { targets: [{ unitId: 'r1', damage: 60 }] } },
     { id: 'hit_r2', endPos: { x: 1, y: 1 }, predicted: { targets: [{ unitId: 'r2', damage: 60 }] } }
   ];
-  assert.strictEqual(engine.decideAction('g1', state, acts, {}, { difficulty: 'EASY', rng: () => 0.99 }).action.id, 'hit_r2');
-});
-
+  assert.strictEqual(engine.decideAction('g1', state, acts, {}, { difficulty: 'NORMAL', rng: () => 0.5 }).action.id, 'hit_r2');
 test('7. [微内核隔离] 武侠预设不挂载 AP/迷雾插件，列表保持纯净', () => {
   const engine = Preset.createWuxiaTacticsEngine();
   const list = engine.listPlugins();
