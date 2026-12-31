@@ -1,0 +1,20 @@
+[One-Click Integration Prompt for Cursor / Claude / Gemini / ChatGPT]
+
+Please integrate OmniTacticsAI v5.0 (Inversion-of-Control Micro-Kernel + Plugin Bus) into my turn-based tactical game, replacing the existing enemy/ally AI decision logic. Follow these 4 architectural rules strictly:
+
+1. [Preserve 100% of Host Rules — Do NOT Modify Core/Plugins]:
+   Keep all movement validation, high-wall vs. leapable low-obstacle checks, Line-of-Sight (LOS), rooted/immobilized restrictions, mobility/action economy, mana/cooldown checks, and damage formulas inside my game's existing rule functions. Do not edit `core/omniTacticsCore_v5.js` or `plugins/*.js`.
+
+2. [Mount Only the Plugins Matching This Game]:
+   - For classic single-action open-board SRPG / Wuxia / Fire Emblem style games, use `presets/wuxia_preset.js` (includes HTK Skill-Saving, Retaliation & Guard, Stochastic Hit/Crit Risk, Squad Body-Blocking, and Fun Director) — do NOT load `plugin_optional_ap_fog.js`.
+   - If this game has multi-step AP combos, elemental terrain reactions, or Fog of War, additionally call `.use(createMultiStepAPPlugin())` and/or `.use(createFogOfWarPlugin())`.
+
+3. [Build a Clean Adapter Layer] (see `adapters/adapter_v5_template.js`):
+   Map my game's live battlefield into `state` + `legalActions` (with `rawPayload` attached), and feed these 4 high-value fields wherever my game supports them:
+   - `cooldownCost` & `targets[].baselineDamage`: enables exact Hits-To-Kill (HTK) skill-saving and overkill prevention.
+   - `predicted.retaliationDmg` & `targets[].interceptedBy`: enables counter-attack avoidance and tank-guard reasoning.
+   - `targets[].hitChance` / `critChance` / `critMult`: enables variance-aware risk flipping (steady kills when ahead, crit gambles when desperate).
+   - `difficulty` (`EASY` | `NORMAL` | `HARD` | `MASTER`) & optional `focusedHitsThisRound` for Fun Director pacing.
+
+4. [Contract Verification & Cross-Engine Porting]:
+   Run `engine.validateContract(...)` against high-wall, rooted-unit, and mobility-skill edge cases to guarantee 0 illegal moves. If my project uses Unity (C#) or Godot (GDScript), port the micro-kernel and selected plugins faithfully while preserving the strict IoC adapter boundary.

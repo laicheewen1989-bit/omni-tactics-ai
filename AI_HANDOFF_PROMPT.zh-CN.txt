@@ -1,0 +1,19 @@
+【发给主 AI（Cursor / Claude / Gemini / ChatGPT）的 OmniTacticsAI v5.0 零冲突接入指令】
+
+请将万用战棋 AI 引擎 **OmniTacticsAI v5.0（极简微内核 + 插件总线）** 接入我当前这款战棋游戏，替换现有的敌方/友方 AI 决策逻辑。请严格遵守以下 4 条架构原则：
+
+1. 【100% 保留本游戏原有出招限制，严禁修改内核与插件】：
+   所有移动合法性、高墙与矮障碍区分、视线 LOS、定身/封脉禁止移动、轻功占行动、内力与冷却检查、伤害计算公式全部继续走本游戏自己的真实规则函数。不要改动 `core/omniTacticsCore_v5.js` 和 `plugins/*.js` 内部代码。
+
+2. 【按本游戏实际规则挂载插件】：
+   - 若本游戏是经典单行动、明牌战棋（武侠/火纹/天地劫/机战），直接引入 `presets/wuxia_preset.js`（已装配 HTK 精准省招、即时反击与援护、概率稳杀/赌命、肉盾护主小队、商业体验导演），无需加载 `plugin_optional_ap_fog.js`。
+   - 若本游戏确实包含多段 AP 连招、元素反应或战争迷雾，再按需 `.use(createMultiStepAPPlugin())` 或 `.use(createFogOfWarPlugin())`。
+
+3. 【编写独立适配器并精准填喂 4 项高价值字段】（参考 `adapters/adapter_v5_template.js`）：
+   - `cooldownCost`（技能冷却）与 `targets[].baselineDamage`（平砍基准伤害）：供 HTK 插件判断“交大招是否真能省回合 / 避免残血溢伤浪费”。
+   - `predicted.retaliationDmg`（出手即挨的反击伤害）与 `targets[].interceptedBy`（援护替挡者 ID）：供反击插件避开残血自杀换血。
+   - `targets[].hitChance` / `critChance`（如有）：供概率插件顺风稳杀、绝境赌暴击。
+   - `difficulty`（`EASY` / `NORMAL` / `HARD` / `MASTER`）与可选 `focusedHitsThisRound`（供体验导演在简单/普通难度防过度围殴）。
+
+4. 【合规自检与跨引擎转译】：
+   调用 `engine.validateContract(...)` 验证高墙、定身、轻功与资源边界，确保 0 非法动作。若本工程使用 Unity (C#) 或 Godot (GDScript)，请按同等微内核 + 插件架构无损转译并保持适配器解耦。

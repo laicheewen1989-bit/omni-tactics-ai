@@ -1,0 +1,27 @@
+{
+  "name": "omni-tactics-ai",
+  "version": "5.0.0",
+  "description": "Zero-dependency, Inversion-of-Control tactical AI micro-kernel + plugin bus for Turn-Based Strategy, SRPG, and Wuxia grid games.",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tests/test_suite_v5.js"
+  },
+  "keywords": [
+    "game-ai",
+    "tactical-ai",
+    "turn-based-strategy",
+    "srpg",
+    "utility-ai",
+    "influence-map",
+    "beam-search",
+    "grid-combat",
+    "hex-grid",
+    "wuxia",
+    "indie-gamedev",
+    "zero-dependency"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

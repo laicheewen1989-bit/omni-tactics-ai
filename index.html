@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OmniTacticsAI v5.0 · Tactical AI Arena & Plugin Lab (EN / 中文)</title>
+<script src="./core/omniTacticsCore_v5.js"></script>
+<script src="./plugins/plugin_htk_economy.js"></script>
+<script src="./plugins/plugin_retaliation_guard.js"></script>
+<script src="./plugins/plugin_stochastic_risk.js"></script>
+<script src="./plugins/plugin_bodyblock_squad.js"></script>
+<script src="./plugins/plugin_fun_director.js"></script>
+<script src="./presets/wuxia_preset.js"></script>
+<style>
+  :root {
+    --bg: #0d1218; --panel: #151d27; --panel2: #1c2634; --border: #2b384c;
+    --text: #e9f0f8; --muted: #8ea1b8; --gold: #ecc168; --green: #38c994;
+    --red: #ee6369; --blue: #52abff; --orange: #f09441; --purple: #ad82ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px; line-height: 1.45; min-height: 100vh; display: flex; flex-direction: column;
+  }
+  header {
+    background: linear-gradient(180deg, #1a2433, #121923); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: rgba(56,201,148,.16); color: var(--green); border: 1px solid rgba(56,201,148,.45);
+    padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;
+  }
+  .tabs { display: flex; gap: 6px; }
+  button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 11px; font-size: 12px; cursor: pointer; transition: all .15s;
+  }
+  button:hover { border-color: var(--gold); background: #243143; }
+  button.active { background: rgba(236,193,104,.18); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+  button.diff-easy.active { background: rgba(56,201,148,.18); border-color: var(--green); color: var(--green); }
+  button.diff-normal.active { background: rgba(82,171,255,.18); border-color: var(--blue); color: var(--blue); }
+  button.diff-hard.active { background: rgba(240,148,65,.18); border-color: var(--orange); color: var(--orange); }
+  button.diff-master.active { background: rgba(238,99,105,.22); border-color: var(--red); color: #ff8a90; }
+  button.rec-on { background: rgba(238,99,105,.25); border-color: var(--red); color: #ff8a90; }
+  button.lang-btn { border-color: rgba(82,171,255,.55); color: var(--blue); font-weight: 700; }
+
+  .view { display: none; flex: 1; }
+  .view.show { display: block; }
+  .subbar {
+    background: #111720; border-bottom: 1px solid var(--border); padding: 8px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .arena-grid {
+    max-width: 1440px; margin: 12px auto; padding: 0 16px;
+    display: grid; grid-template-columns: 1fr 355px; gap: 12px;
+  }
+  @media (max-width: 1050px) { .arena-grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; margin-bottom: 10px; }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .turn-bar { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 7px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; }
+  .turn-chip { padding: 3px 8px; border-radius: 5px; font-size: 11px; white-space: nowrap; border: 1px solid var(--border); background: var(--panel2); }
+  .turn-chip.green { border-left: 3px solid var(--green); }
+  .turn-chip.red { border-left: 3px solid var(--red); }
+  .turn-chip.now { border-color: var(--gold); font-weight: 700; box-shadow: 0 0 8px rgba(236,193,104,.35); }
+  .canvas-wrap { background: #0a0f15; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; justify-content: center; margin-bottom: 10px; }
+  canvas { display: block; max-width: 100%; height: auto; cursor: pointer; }
+  .skill-btn { padding: 6px 10px; display: flex; flex-direction: column; align-items: flex-start; min-width: 114px; }
+  .skill-btn small { color: var(--muted); font-size: 10px; }
+  .skill-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+  .preview-tip { font-size: 12px; color: var(--gold); background: rgba(236,193,104,.09); border: 1px solid rgba(236,193,104,.26); border-radius: 6px; padding: 5px 9px; margin-top: 8px; }
+  .top3-row { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 11px; }
+  .top3-row.best { border-color: rgba(56,201,148,.65); }
+  .log-box { max-height: 210px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+  .log-line { padding: 3px 6px; border-radius: 4px; background: #111721; border-left: 2px solid var(--border); }
+  .log-line.green { border-left-color: var(--green); }
+  .log-line.red { border-left-color: var(--red); }
+  .log-line.sys { border-left-color: var(--gold); color: var(--gold); }
+
+  .lab-grid { max-width: 1160px; margin: 16px auto; padding: 0 16px; display: grid; grid-template-columns: 325px 1fr; gap: 14px; }
+  @media (max-width: 880px) { .lab-grid { grid-template-columns: 1fr; } }
+  label.pl { display: flex; align-items: center; justify-content: space-between; background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; margin-bottom: 6px; cursor: pointer; }
+  label.pl input { accent-color: var(--green); transform: scale(1.15); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; font-size: 11px; }
+  .tag { background: #111721; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; color: var(--muted); }
+  .tag.pos { color: var(--green); border-color: rgba(56,201,148,.4); }
+  .tag.neg { color: var(--red); border-color: rgba(238,99,105,.4); }
+
+  .modal { position: fixed; inset: 0; background: rgba(6,10,15,.76); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal.show { display: flex; }
+  .modal-box { background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 22px 26px; text-align: center; max-width: 390px; width: 92%; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="badge">OmniTacticsAI v5.0</span>
+    <h1 id="hdrTitle" style="font-size:15px">Tactical AI Arena & Plugin Lab</h1>
+  </div>
+  <div class="tabs">
+    <button id="tabArena" class="active"></button>
+    <button id="tabLab"></button>
+  </div>
+  <div class="toolbar">
+    <button class="diff-easy" data-diff="EASY"></button>
+    <button class="diff-normal active" data-diff="NORMAL"></button>
+    <button class="diff-hard" data-diff="HARD"></button>
+    <button class="diff-master" data-diff="MASTER"></button>
+    <button id="btnLang" class="lang-btn">🌐 中文 / EN</button>
+  </div>
+</header>
+
+<!-- ==================== VIEW 1: PLAYABLE ARENA ==================== -->
+<section id="viewArena" class="view show">
+  <div class="subbar">
+    <div class="toolbar" id="scenarioBar">
+      <button class="active" data-sc="mirror"></button>
+      <button data-sc="guerrilla"></button>
+      <button data-sc="chokepoint"></button>
+      <button data-sc="antiguerrilla"></button>
+    </div>
+    <div class="toolbar">
+      <button id="btnMode" class="active"></button>
+      <button id="btnBrain"></button>
+      <button id="btnHeat" class="active"></button>
+      <button id="btnReset"></button>
+      <button id="btnRec"></button>
+    </div>
+  </div>
+
+  <div class="arena-grid">
+    <div>
+      <div class="turn-bar" id="turnBar"></div>
+      <div class="canvas-wrap"><canvas id="board" width="760" height="500"></canvas></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <div id="turnPrompt" style="font-weight:700;color:var(--gold)"></div>
+          <div class="toolbar">
+            <button id="btnUndo" disabled></button>
+            <button id="btnStepAI"></button>
+          </div>
+        </div>
+        <div class="toolbar" id="skillButtons"></div>
+        <div class="preview-tip" id="previewTip"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <span id="lblPlugins"></span>
+          <span id="contractBadge" style="color:var(--green);font-size:11px"></span>
+        </div>
+        <div id="activePluginTags" class="tags"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="lblUnitCard"></span>
+          <span id="stanceBadge" style="color:var(--blue);font-size:11px"></span>
+        </div>
+        <div id="unitCard" style="font-size:12px;color:var(--muted)"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span id="lblTop3"></span></div>
+        <div id="top3Box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span id="lblLog"></span></div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== VIEW 2: PLUGIN LAB ==================== -->
+<section id="viewLab" class="view">
+  <div class="subbar">
+    <div class="toolbar" id="labScBar">
+      <button class="active" data-lsc="htk_save"></button>
+      <button data-lsc="htk_compress"></button>
+      <button data-lsc="overkill"></button>
+      <button data-lsc="retaliation"></button>
+      <button data-lsc="stoch_flip"></button>
+      <button data-lsc="fun_mercy"></button>
+    </div>
+  </div>
+
+  <div class="lab-grid">
+    <div class="card">
+      <div class="card-title"><span id="lblLabToggle"></span></div>
+      <label class="pl"><span id="lblPlHtk"></span><input type="checkbox" id="pl_htk" checked /></label>
+      <label class="pl"><span id="lblPlRetal"></span><input type="checkbox" id="pl_retal" checked /></label>
+      <label class="pl"><span id="lblPlStoch"></span><input type="checkbox" id="pl_stoch" checked /></label>
+      <label class="pl"><span id="lblPlSquad"></span><input type="checkbox" id="pl_squad" checked /></label>
+      <label class="pl"><span id="lblPlFun"></span><input type="checkbox" id="pl_fun" checked /></label>
+      <div id="lblLabTip" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span id="labTitle"></span><span id="labDiffLbl" style="color:var(--blue);font-size:11px"></span></div>
+      <div id="labDesc" class="preview-tip" style="margin-top:0;margin-bottom:12px;color:#d6e2f0;border-color:rgba(82,171,255,.35);background:rgba(82,171,255,.08)"></div>
+      <div id="labOut"></div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="endModal">
+  <div class="modal-box">
+    <h2 id="endTitle" style="margin-bottom:8px"></h2>
+    <p id="endDesc" style="color:var(--muted);margin-bottom:14px"></p>
+    <button id="btnModalRestart" class="active" style="padding:8px 18px"></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const Core = window.OmniTacticsCore;
+  const Preset = window.WuxiaTacticsPreset;
+  const v5Engine = Preset.createWuxiaTacticsEngine();
+
+  // -------------------- i18n Bilingual Dictionary (EN / ZH) --------------------
+  const urlLang = new URLSearchParams(window.location.search).get('lang');
+  let lang = (urlLang === 'zh' || urlLang === 'en')
+    ? urlLang
+    : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+
+  const I18N = {
+    en: {
+      pageTitle: 'OmniTacticsAI v5.0 · Tactical AI Arena & Plugin Lab',
+      hdrTitle: 'Universal Tactical AI · Live Arena & Plugin Lab',
+      langSwitch: '🌐 切换到中文',
+      tabArena: '⚔️ Mirror & Asymmetric Arena',
+      tabLab: '🔌 v5.0 Plugin Lab',
+      diff: { EASY: '🟢 Easy', NORMAL: '🔵 Normal', HARD: '🟠 Hard', MASTER: '🔴 Master' },
+      diffPlain: { EASY: 'Easy', NORMAL: 'Normal', HARD: 'Hard', MASTER: 'Master' },
+      scBtn: {
+        mirror: '⚖️ Fair Mirror (3v3 Equal Stats)',
+        guerrilla: '🏹 Asymmetric ① (Underdog Guerrilla)',
+        chokepoint: '⚔️ Asymmetric ② (2v4 Chokepoint)',
+        antiguerrilla: '🛡️ Asymmetric ③ (Anti-Guerrilla Pin)'
+      },
+      modePlayer: '🎮 Player Controls Red',
+      modeWatch: '🤖 AI vs AI Watch',
+      brainV5: '🧠 Green: v5.0 Kernel',
+      brainNaive: '🧱 Green: Naive 1-Ply',
+      heatBtn: '🔥 Threat Heatmap',
+      resetBtn: '↺ Reset',
+      recStart: '⏺ Record WebM',
+      recStop: '⏹ Stop & Save',
+      undoBtn: '↩ Undo Move',
+      stepBtn: '▶ Step / Advance',
+      lblPlugins: '🔌 Active v5.0 Plugins',
+      lblUnitCard: '📊 Transparent Unit Stats',
+      lblTop3: '🔍 AI Decision Inspector (Top-3 & Plugins)',
+      lblLog: '📜 Transparent Combat & Damage Log',
+      contractPass: '✔ Contract PASS (0 Illegal)',
+      waitAI: 'Waiting for AI turn...',
+      defaultTip: '100% identical 6 skills for both sides. Click blue tile to move, select skill & click target; hover enemy for exact damage formula & LOS.',
+      playerPrompt: (name) => `Your Turn: ${name} (Click blue tile to move, or pick a skill & target)`,
+      aiPrompt: (name) => `AI Thinking: ${name}...`,
+      spdBar: (t) => `SPD Turn Order (T${t}):`,
+      tileNames: ['Floor', 'High Wall (No Leap / Blocks LOS)', 'Low Obstacle (Leapable)', 'High Ground (+15% DMG)'],
+      tileCanvas: ['', 'WALL', 'LOW', 'HIGH'],
+      outOfRange: (sk, min, max) => `Out of [${sk}] range (${min}~${max} tiles)`,
+      blockedLOS: '✖ High Wall blocks Line of Sight (LOS)',
+      dmgPreview: (sk, tg, f) => `🎯 Preview [${sk} → ${tg}]: ${f}`,
+      tileInspect: (x, y, tn, th) => `(${x},${y}) | ${tn} | Est. Threat: ${th}`,
+      stance: { BALANCED: 'Balanced', GUERRILLA_KITE: 'Guerrilla Kite', ANTI_GUERRILLA_PIN: 'Anti-Guerrilla Pin', NAIVE: 'Naive 1-Ply Greedy' },
+      status: { broken_guard: 'DEF-', poisoned: 'PSN', rooted: 'ROOT', acupoint: 'STUN', defending: 'GRD', evading: 'EVA' },
+      stats: { hp: 'HP', mp: 'MP', spd: 'SPD', atk: 'ATK', def: 'DEF', mov: 'MOV' },
+      cdLbl: (c) => `CD ${c}`,
+      mpLbl: (m) => `${m} MP`,
+      baseLbl: 'Base', tempoLbl: 'Tempo', riskLbl: '2-Ply Risk',
+      winRed: '🏆 Red Side Wins!',
+      winGreen: '⚔️ Green AI Wins!',
+      endDesc: (t, d) => `Total ${t} turns | Difficulty: ${d}`,
+      playAgain: 'Play Again',
+      noRec: 'Canvas MediaRecorder is not supported in this browser: ',
+      // Logs & floats
+      logStart: (sc, d) => `Match Start: ${sc} | Difficulty: ${d}`,
+      logDiff: (d) => `Green AI Difficulty → ${d}`,
+      logPoison: (n, d) => `${n} takes ${d} poison DMG`,
+      logPoisonKO: (n) => `★ ${n} fell to poison!`,
+      logLeap: (n, x, y) => `${n} casts [Cloud Leap] over obstacles to (${x},${y})`,
+      logMed: (n, r) => `${n} [Meditate] +${r} MP & Guards`,
+      logHit: (u, sk, t, f) => `${u} [${sk}] → ${t}: ${f}`,
+      logRetal: (t, u, d) => `  ↳ ${t} counter-attacks ${u} for -${d}`,
+      logKO: (n) => `★ ${n} defeated!`,
+      logRetalKO: (n) => `★ ${n} fell to counter-attack!`,
+      fltPoison: (d) => `-${d} PSN`,
+      fltStun: 'Stunned',
+      fltLeap: 'Leap · Evade',
+      fltMed: (r) => `+${r} MP · GRD`,
+      fltRetal: (d) => `Counter -${d}`,
+      formulaParts: { def: 'DEF', hg: 'High×1.15', grd: 'Guard×0.68', eva: 'Evade×0.72', noDmg: 'No DMG' },
+      // Lab UI
+      lblLabToggle: '🔌 Toggle Plugins Live (See Instant Flip)',
+      lblPlHtk: '✂️ HTK Economy & Overkill Saver',
+      lblPlRetal: '🛡️ Retaliation & Guard Trading',
+      lblPlStoch: '🎲 Stochastic Steady vs. Gamble',
+      lblPlSquad: '🏰 Squad Focus & Body-Blocking',
+      lblPlFun: '🎭 Commercial Fun Director',
+      lblLabTip: 'Uncheck any plugin on the left (or switch difficulty above) to compare the bare micro-kernel vs. full tactical stack in real time!',
+      labDiffInfo: (d, n) => `Difficulty: ${d} | ${n} plugins active`,
+      labWinner: '✅ Selected: ',
+      labTotal: 'Score',
+      labBtns: {
+        htk_save: '✂️① HTK Save: Hold Ult When ΔHTK=0',
+        htk_compress: '⚡② HTK Compress: 3→2 Hits Burst',
+        overkill: '💰③ Overkill Saver: No Ult on Low HP',
+        retaliation: '🛡️④ Retaliation: Avoid Suicide Trade',
+        stoch_flip: '🎲⑤ Risk Flip: Desperate Crit Gamble',
+        fun_mercy: '🎭⑥ Fun Director: Normal Mercy Rule'
+      }
+    },
+    zh: {
+      pageTitle: 'OmniTacticsAI v5.0 · 万用战棋 AI 在线实测场与插件实验室',
+      hdrTitle: '万用战棋 AI · 在线实战竞技场 & 插件实验室',
+      langSwitch: '🌐 Switch to EN',
+      tabArena: '⚔️ 同武学实战竞技场',
+      tabLab: '🔌 v5.0 插件开关实验室',
+      diff: { EASY: '🟢 简单', NORMAL: '🔵 普通', HARD: '🟠 困难', MASTER: '🔴 宗师' },
+      diffPlain: { EASY: '简单', NORMAL: '普通', HARD: '困难', MASTER: '宗师' },
+      scBtn: {
+        mirror: '⚖️ 公平基准 (3v3 同数值镜像)',
+        guerrilla: '🏹 不对等① (以弱胜强·游击风筝)',
+        chokepoint: '⚔️ 不对等② (2v4 卡口分割)',
+        antiguerrilla: '🛡️ 不对等③ (以强破弱·反游击包抄)'
+      },
+      modePlayer: '🎮 玩家控红方',
+      modeWatch: '🤖 双AI观战',
+      brainV5: '🧠 绿方: v5.0微内核',
+      brainNaive: '🧱 绿方: 传统1-Ply',
+      heatBtn: '🔥 高墙热力图',
+      resetBtn: '↺ 重开',
+      recStart: '⏺ 录屏 WebM',
+      recStop: '⏹ 停止导出',
+      undoBtn: '↩ 撤销移动',
+      stepBtn: '▶ 推进/单步',
+      lblPlugins: '🔌 已挂载 v5.0 插件',
+      lblUnitCard: '📊 角色透明面板',
+      lblTop3: '🔍 AI 决策透视 (Top-3 + 插件加减分)',
+      lblLog: '📜 透明战斗与伤害公式日志',
+      contractPass: '✔ 契约 PASS (0违规)',
+      waitAI: '等待 AI 出手...',
+      defaultTip: '双方共用 100% 相同 6 门武学。点击蓝格走位，选招点击目标；悬停可实时预览伤害公式与高墙视线。',
+      playerPrompt: (name) => `轮到你操作：${name}（点蓝格走位，或选招点击目标）`,
+      aiPrompt: (name) => `AI 决策中：${name}...`,
+      spdBar: (t) => `SPD 行动条(T${t}):`,
+      tileNames: ['平地', '高墙(禁越+挡视线)', '矮障(梯云纵可翻越)', '高台(+15%增伤)'],
+      tileCanvas: ['', '高墙', '矮障', '高台'],
+      outOfRange: (sk, min, max) => `超出【${sk}】射程 (${min}~${max}格)`,
+      blockedLOS: '✖ 高墙阻挡视线 (LOS)',
+      dmgPreview: (sk, tg, f) => `🎯 伤害预览【${sk}→${tg}】：${f}`,
+      tileInspect: (x, y, tn, th) => `(${x},${y})｜${tn}｜预估威胁：${th}`,
+      stance: { BALANCED: '均衡博弈', GUERRILLA_KITE: '游击风筝', ANTI_GUERRILLA_PIN: '包抄反游击', NAIVE: '传统 1-Ply 贪心' },
+      status: { broken_guard: '破防', poisoned: '毒', rooted: '定', acupoint: '穴', defending: '防', evading: '闪' },
+      stats: { hp: '气血', mp: '内力', spd: '速度', atk: '攻击', def: '防御', mov: '移动' },
+      cdLbl: (c) => `冷却${c}`,
+      mpLbl: (m) => `${m}内`,
+      baseLbl: '基础', tempoLbl: '势能', riskLbl: '反打',
+      winRed: '🏆 红方胜利！',
+      winGreen: '⚔️ 绿方 AI 获胜！',
+      endDesc: (t, d) => `总计 ${t} 回合｜难度：${d}`,
+      playAgain: '再来一局',
+      noRec: '当前浏览器不支持录屏：',
+      logStart: (sc, d) => `开局：${sc}｜难度：${d}`,
+      logDiff: (d) => `切换绿方难度 → ${d}`,
+      logPoison: (n, d) => `${n} 剧毒发作 -${d}`,
+      logPoisonKO: (n) => `★ ${n} 毒发阵亡！`,
+      logLeap: (n, x, y) => `${n} 施展【梯云纵】翻障至 (${x},${y})`,
+      logMed: (n, r) => `${n}【归元调息】+${r}内并进入防御`,
+      logHit: (u, sk, t, f) => `${u}【${sk}】→ ${t}：${f}`,
+      logRetal: (t, u, d) => `  ↳ ${t} 即时反击 ${u} -${d}`,
+      logKO: (n) => `★ ${n} 战败退场！`,
+      logRetalKO: (n) => `★ ${n} 遭反击阵亡！`,
+      fltPoison: (d) => `-${d}毒`,
+      fltStun: '点穴跳过',
+      fltLeap: '梯云纵·闪避',
+      fltMed: (r) => `+${r}内·防`,
+      fltRetal: (d) => `反击-${d}`,
+      formulaParts: { def: '防', hg: '高台×1.15', grd: '防御×0.68', eva: '闪避×0.72', noDmg: '无伤害' },
+      lblLabToggle: '🔌 实时勾选插件（立刻看结果反转）',
+      lblPlHtk: '✂️ HTK 省招与溢伤惜招',
+      lblPlRetal: '🛡️ 即时反击与援护博弈',
+      lblPlStoch: '🎲 概率稳杀 / 绝境赌命',
+      lblPlSquad: '🏰 肉盾卡位与集火黑板',
+      lblPlFun: '🎭 商业体验导演 (Fun Director)',
+      lblLabTip: '试着把左侧对应插件取消勾选，或切换顶部难度，立刻对比【纯微内核】与【装配插件后】的决策差距！',
+      labDiffInfo: (d, n) => `难度：${d} ｜ 已启用 ${n} 个插件`,
+      labWinner: '✅ 最终选用：',
+      labTotal: '总分',
+      labBtns: {
+        htk_save: '✂️① HTK 省招：不省回合拒交大',
+        htk_compress: '⚡② HTK 跃迁：3招压2招果断爆发',
+        overkill: '💰③ 溢伤惜招：残血拒交3CD绝学',
+        retaliation: '🛡️④ 即时反击：残血改选远程白嫖',
+        stoch_flip: '🎲⑤ 概率博弈：绝境赌暴击翻盘',
+        fun_mercy: '🎭⑥ 体验导演：普通难度防连刀秒人'
+      }
+    }
+  };
+
+  const T = () => I18N[lang];
+  const uName = (u) => (lang === 'en' ? u.nameEn : u.nameZh);
+  const uShort = (u) => (lang === 'en' ? u.shortEn : u.nameZh.slice(0, 2));
+  const skName = (sk) => (lang === 'en' ? sk.nameEn : sk.nameZh);
+
+  let difficulty = 'NORMAL';
+  let lastStanceKey = 'BALANCED';
+  let lastTop3Data = [];
+
+  // -------------------- Shared Bilingual Skill Library --------------------
+  const SHARED_SKILLS = [
+    { id: 'slash',    nameZh: '剑气平斩', nameEn: 'Sword Slash',   mp: 0,  cd: 0, rMin: 1, rMax: 1, mult: 1.00, tags: [] },
+    { id: 'break',    nameZh: '破甲裂空', nameEn: 'Armor Breaker', mp: 18, cd: 2, rMin: 1, rMax: 1, mult: 1.32, tags: ['break_guard'], apply: ['broken_guard'] },
+    { id: 'dart',     nameZh: '含沙毒镖', nameEn: 'Venom Dart',    mp: 15, cd: 1, rMin: 2, rMax: 3, mult: 0.78, tags: ['poison'], apply: ['poisoned'] },
+    { id: 'acupoint', nameZh: '截脉点穴', nameEn: 'Acupoint Lock', mp: 22, cd: 3, rMin: 1, rMax: 1, mult: 0.65, tags: ['acupoint'], apply: ['rooted', 'acupoint'] },
+    { id: 'tiyun',    nameZh: '梯云纵',   nameEn: 'Cloud Leap',    mp: 12, cd: 1, rMin: 0, rMax: 4, mult: 0, isQinggong: true, tags: ['qinggong', 'evasion'], selfApply: ['evading'] },
+    { id: 'meditate', nameZh: '归元调息', nameEn: 'Meditate',      mp: 0,  cd: 0, rMin: 0, rMax: 0, mult: 0, isSelf: true, mpRestore: 35, tags: ['defending'], selfApply: ['defending'] }
+  ];
+
+  const COLS = 10, ROWS = 7, TILE = 66, PAD_X = 50, PAD_Y = 19;
+  const DIRS = [{ dx: 0, dy: -1 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }];
+
+  const SCENARIOS = {
+    mirror: {
+      map: [[0,0,0,0,2,2,0,0,0,0],[0,0,1,0,0,0,0,1,0,0],[0,0,0,0,3,3,0,0,0,0],[0,0,2,0,1,1,0,2,0,0],[0,0,0,0,3,3,0,0,0,0],[0,0,1,0,0,0,0,1,0,0],[0,0,0,0,2,2,0,0,0,0]],
+      units: [
+        { id:'g1', nameZh:'青锋·剑', nameEn:'Jade Sword',  shortEn:'SWD', team:'green', x:1, y:1, hp:240, mp:80, atk:62, def:24, spd:105, move:3, archetype:'SKIRMISHER' },
+        { id:'g2', nameZh:'青岚·刀', nameEn:'Jade Blade',  shortEn:'BLD', team:'green', x:1, y:3, hp:280, mp:70, atk:66, def:30, spd:92,  move:3, archetype:'BRUISER' },
+        { id:'g3', nameZh:'青影·毒', nameEn:'Jade Venom',  shortEn:'VNM', team:'green', x:1, y:5, hp:210, mp:90, atk:58, def:20, spd:98,  move:3, archetype:'CONTROLLER' },
+        { id:'r1', nameZh:'赤霄·剑', nameEn:'Crimson Sword', shortEn:'SWD', team:'red', x:8, y:1, hp:240, mp:80, atk:62, def:24, spd:105, move:3, archetype:'SKIRMISHER' },
+        { id:'r2', nameZh:'赤炎·刀', nameEn:'Crimson Blade', shortEn:'BLD', team:'red', x:8, y:3, hp:280, mp:70, atk:66, def:30, spd:92,  move:3, archetype:'BRUISER' },
+        { id:'r3', nameZh:'赤砂·毒', nameEn:'Crimson Venom', shortEn:'VNM', team:'red', x:8, y:5, hp:210, mp:90, atk:58, def:20, spd:98,  move:3, archetype:'CONTROLLER' }
+      ]
+    },
+    guerrilla: {
+      map: [[0,0,0,0,2,2,0,0,0,0],[0,0,2,0,1,0,0,0,0,0],[0,0,0,0,2,2,0,0,0,0],[0,0,1,0,2,2,0,1,0,0],[0,0,0,0,2,2,0,0,0,0],[0,0,2,0,0,1,0,0,0,0],[0,0,0,0,2,2,0,0,0,0]],
+      units: [
+        { id:'g1', nameZh:'游燕·剑', nameEn:'Swift Rogue', shortEn:'SWF', team:'green', x:2, y:2, hp:195, mp:95, atk:56, def:18, spd:112, move:3, archetype:'SKIRMISHER' },
+        { id:'g2', nameZh:'青雾·毒', nameEn:'Mist Venom',  shortEn:'VNM', team:'green', x:2, y:4, hp:185, mp:100, atk:54, def:16, spd:108, move:3, archetype:'CONTROLLER' },
+        { id:'r1', nameZh:'铁煞·甲', nameEn:'Iron Brute',  shortEn:'IRN', team:'red',   x:7, y:2, hp:340, mp:75, atk:74, def:36, spd:82,  move:2, archetype:'BRUISER' },
+        { id:'r2', nameZh:'金钟·刀', nameEn:'Gold Tyrant', shortEn:'TYR', team:'red',   x:7, y:4, hp:340, mp:75, atk:74, def:36, spd:80,  move:2, archetype:'BRUISER' }
+      ]
+    },
+    chokepoint: {
+      map: [[0,0,0,1,1,0,0,0,0,0],[0,0,0,1,0,0,0,0,0,0],[0,0,0,0,3,0,0,2,0,0],[0,0,0,1,1,0,0,0,0,0],[0,0,0,0,3,0,0,2,0,0],[0,0,0,1,0,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,0]],
+      units: [
+        { id:'g1', nameZh:'玄甲·将', nameEn:'Iron Warden', shortEn:'TNK', team:'green', x:2, y:2, hp:310, mp:85, atk:68, def:32, spd:96,  move:3, archetype:'TANK' },
+        { id:'g2', nameZh:'孤鸿·剑', nameEn:'Sword Master', shortEn:'MST', team:'green', x:2, y:4, hp:260, mp:95, atk:74, def:24, spd:110, move:3, archetype:'BOSS_MASTER' },
+        { id:'r1', nameZh:'赤卫甲',  nameEn:'Red Guard A', shortEn:'GD1', team:'red',   x:7, y:1, hp:195, mp:65, atk:54, def:20, spd:94,  move:3, archetype:'BRUISER' },
+        { id:'r2', nameZh:'赤卫乙',  nameEn:'Red Guard B', shortEn:'GD2', team:'red',   x:7, y:3, hp:195, mp:65, atk:54, def:20, spd:92,  move:3, archetype:'BRUISER' },
+        { id:'r3', nameZh:'赤弓丙',  nameEn:'Red Marksman A', shortEn:'MK1', team:'red', x:8, y:2, hp:165, mp:75, atk:58, def:16, spd:102, move:3, archetype:'CONTROLLER', priority:1.35 },
+        { id:'r4', nameZh:'赤弓丁',  nameEn:'Red Marksman B', shortEn:'MK2', team:'red', x:8, y:5, hp:165, mp:75, atk:58, def:16, spd:100, move:3, archetype:'CONTROLLER', priority:1.35 }
+      ]
+    },
+    antiguerrilla: {
+      map: [[0,0,0,0,2,0,0,0,0,0],[0,0,1,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0,0,0],[0,0,2,0,1,0,2,0,0,0],[0,0,0,0,2,0,0,0,0,0],[0,0,1,0,0,0,2,0,0,0],[0,0,0,0,2,0,0,0,0,0]],
+      units: [
+        { id:'g1', nameZh:'追风·剑', nameEn:'Wind Chaser', shortEn:'CHS', team:'green', x:1, y:1, hp:260, mp:85, atk:66, def:24, spd:106, move:3, archetype:'SKIRMISHER' },
+        { id:'g2', nameZh:'锁脉·捕', nameEn:'Lock Warden', shortEn:'LCK', team:'green', x:1, y:3, hp:270, mp:90, atk:62, def:28, spd:100, move:3, archetype:'CONTROLLER' },
+        { id:'g3', nameZh:'破阵·刀', nameEn:'Line Breaker', shortEn:'BRK', team:'green', x:1, y:5, hp:290, mp:75, atk:70, def:30, spd:92,  move:3, archetype:'BRUISER' },
+        { id:'r1', nameZh:'幻影·刺', nameEn:'Shadow Kite', shortEn:'SHD', team:'red',   x:8, y:2, hp:210, mp:100, atk:62, def:20, spd:114, move:3, archetype:'SKIRMISHER' },
+        { id:'r2', nameZh:'千机·毒', nameEn:'Venom Kite',  shortEn:'VNM', team:'red',   x:8, y:4, hp:200, mp:100, atk:60, def:18, spd:110, move:3, archetype:'CONTROLLER' }
+      ]
+    }
+  };
+
+  // -------------------- Arena Engine State --------------------
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  let curScKey = 'mirror', playerControlsRed = true, greenUseV5 = true, showHeat = true;
+  let grid = [], units = [], activeUnitId = null, selectedUnitId = null, turnCounter = 0;
+  let stagnationTurns = 0, playerHistory = [], focusedHitsThisRound = {}, gameOver = false, autoTimer = null;
+  let playerMoveStart = null, playerHasMoved = false, selectedSkillId = null, hoverTile = null;
+  let floatingTexts = [], lastTrail = null, lastHeatMap = new Map();
+  let mediaRecorder = null, recordedChunks = [];
+
+  const inBounds = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+  const tileType = (x, y) => (inBounds(x, y) ? grid[y][x] : 1);
+  const isWalkable = (x, y) => { const t = tileType(x, y); return t === 0 || t === 3; };
+  const isLeapable = (x, y) => tileType(x, y) !== 1;
+  const hasStatus = (u, st) => (u.statuses[st] || 0) > 0;
+  const statusList = (u) => Object.keys(u.statuses).filter((k) => u.statuses[k] > 0);
+  const unitAt = (x, y, ex = null) => units.find((u) => u.hp > 0 && u.id !== ex && u.x === x && u.y === y);
+
+  function hasLOS(a, b) {
+    let x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
+    const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    while (x0 !== x1 || y0 !== y1) {
+      if ((x0 !== a.x || y0 !== a.y) && tileType(x0, y0) === 1) return false;
+      const e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx)  { err += dx; y0 += sy; }
+    }
+    return true;
+  }
+
+  function getWalkableReach(u) {
+    if (hasStatus(u, 'rooted') || hasStatus(u, 'acupoint')) return [{ x: u.x, y: u.y, dist: 0 }];
+    const vis = new Map([[`${u.x},${u.y}`, { x: u.x, y: u.y, dist: 0 }]]);
+    const q = [{ x: u.x, y: u.y, dist: 0 }];
+    while (q.length) {
+      const c = q.shift();
+      if (c.dist >= u.move) continue;
+      for (const d of DIRS) {
+        const nx = c.x + d.dx, ny = c.y + d.dy;
+        if (!isWalkable(nx, ny)) continue;
+        const occ = unitAt(nx, ny, u.id);
+        if (occ && occ.team !== u.team) continue;
+        const k = `${nx},${ny}`;
+        if (!vis.has(k)) { vis.set(k, { x: nx, y: ny, dist: c.dist + 1, occ: !!occ }); q.push({ x: nx, y: ny, dist: c.dist + 1 }); }
+      }
+    }
+    return Array.from(vis.values()).filter((n) => !n.occ);
+  }
+
+  function getQinggongReach(u, maxR = 4) {
+    if (hasStatus(u, 'rooted') || hasStatus(u, 'acupoint')) return [];
+    const vis = new Map([[`${u.x},${u.y}`, { x: u.x, y: u.y, dist: 0 }]]);
+    const q = [{ x: u.x, y: u.y, dist: 0 }];
+    while (q.length) {
+      const c = q.shift();
+      if (c.dist >= maxR) continue;
+      for (const d of DIRS) {
+        const nx = c.x + d.dx, ny = c.y + d.dy;
+        if (!inBounds(nx, ny) || !isLeapable(nx, ny)) continue;
+        const k = `${nx},${ny}`;
+        if (!vis.has(k)) { vis.set(k, { x: nx, y: ny, dist: c.dist + 1 }); q.push({ x: nx, y: ny, dist: c.dist + 1 }); }
+      }
+    }
+    return Array.from(vis.values()).filter((n) => n.dist > 0 && isWalkable(n.x, n.y) && !unitAt(n.x, n.y, u.id));
+  }
+
+  function bfsDistance(a, b) {
+    if (a.x === b.x && a.y === b.y) return 0;
+    const seen = new Set([`${a.x},${a.y}`]), q = [{ x: a.x, y: a.y, d: 0 }];
+    while (q.length) {
+      const c = q.shift();
+      for (const d of DIRS) {
+        const nx = c.x + d.dx, ny = c.y + d.dy;
+        if (nx === b.x && ny === b.y) return c.d + 1;
+        if (!isWalkable(nx, ny)) continue;
+        const k = `${nx},${ny}`;
+        if (!seen.has(k)) { seen.add(k); q.push({ x: nx, y: ny, d: c.d + 1 }); }
+      }
+    }
+    return 18;
+  }
+
+  function calcDamage(atkU, defU, sk, fx, fy) {
+    const fp = T().formulaParts;
+    if (!sk || sk.mult <= 0) return { dmg: 0, formula: fp.noDmg };
+    const ign = sk.id === 'break' ? 0.40 : 0;
+    const brk = hasStatus(defU, 'broken_guard') ? 0.65 : 1.0;
+    const effDef = Math.round(defU.def * (1 - ign) * brk);
+    const hg = tileType(fx, fy) === 3 ? 1.15 : 1.0;
+    const defM = (hasStatus(defU, 'defending') && sk.id !== 'break') ? 0.68 : 1.0;
+    const evaM = hasStatus(defU, 'evading') ? 0.72 : 1.0;
+    const dmg = Math.round(Math.max(12, atkU.atk * sk.mult - effDef * 0.55) * hg * defM * evaM);
+    const p = [`${atkU.atk}×${sk.mult.toFixed(2)} - ${fp.def}${effDef}×0.55`];
+    if (hg > 1) p.push(fp.hg); if (defM < 1) p.push(fp.grd); if (evaM < 1) p.push(fp.eva);
+    return { dmg, formula: `(${p.join(' | ')}) = ${dmg}` };
+  }
+
+  function buildAIState() {
+    return {
+      units: units.filter((u) => u.hp > 0).map((u) => ({
+        id: u.id, team: u.team, pos: { x: u.x, y: u.y }, hp: u.hp, maxHp: u.maxHp,
+        resource: u.mp, maxResource: u.maxMp, ap: 1, atk: u.atk, def: u.def, moveRange: u.move, attackRangeMax: 3,
+        canMove: !hasStatus(u, 'rooted') && !hasStatus(u, 'acupoint'), canAct: !hasStatus(u, 'acupoint'),
+        archetype: u.archetype, priority: u.priority || 1.0, statuses: statusList(u),
+        lastActionKey: u.lastSkillId, consecutiveSelfBuffs: u.consecutiveBuffs || 0
+      })),
+      opponentHistory: playerHistory, stagnationTurns, focusedHitsThisRound
+    };
+  }
+
+  function buildAdapter() {
+    return {
+      distance: (a, b) => bfsDistance(a, b),
+      hasLOS: (a, b) => hasLOS(a, b),
+      getTileMeta: (pos) => ({ cover: tileType(pos.x, pos.y) === 3 ? 0.15 : 0, terrainBonus: tileType(pos.x, pos.y) === 3 ? 0.55 : 0, hazard: 0 }),
+      getUnitThreatCells: (es) => {
+        const re = units.find((u) => u.id === es.id);
+        if (!re || re.hp <= 0 || hasStatus(re, 'acupoint')) return [];
+        const reach = getWalkableReach(re), cells = new Map(), canDart = re.mp >= 15 && (re.cds.dart || 0) <= 0;
+        for (const rt of reach) {
+          for (const d of DIRS) {
+            const tx = rt.x + d.dx, ty = rt.y + d.dy;
+            if (!inBounds(tx, ty)) continue;
+            const k = `${tx},${ty}`, val = Math.round(re.atk * 1.1);
+            if (val > (cells.get(k)?.threat || 0)) cells.set(k, { pos: { x: tx, y: ty }, threat: val });
+          }
+          if (canDart) {
+            for (let tx = Math.max(0, rt.x - 3); tx <= Math.min(COLS - 1, rt.x + 3); tx++) {
+              for (let ty = Math.max(0, rt.y - 3); ty <= Math.min(ROWS - 1, rt.y + 3); ty++) {
+                const dist = Math.abs(tx - rt.x) + Math.abs(ty - rt.y);
+                if (dist >= 2 && dist <= 3 && hasLOS(rt, { x: tx, y: ty })) {
+                  const k = `${tx},${ty}`, val = Math.round(re.atk * 0.82);
+                  if (val > (cells.get(k)?.threat || 0)) cells.set(k, { pos: { x: tx, y: ty }, threat: val });
+                }
+              }
+            }
+          }
+        }
+        return Array.from(cells.values());
+      }
+    };
+  }
+
+  function enumerateLegalActions(u) {
+    const acts = [], enemies = units.filter((e) => e.hp > 0 && e.team !== u.team), walk = getWalkableReach(u);
+    const basicSk = SHARED_SKILLS[0];
+    let idx = 0;
+    for (const tile of walk) {
+      for (const sk of SHARED_SKILLS) {
+        if (sk.isQinggong || u.mp < sk.mp || (u.cds[sk.id] || 0) > 0) continue;
+        if (sk.isSelf) {
+          acts.push({
+            id: `a_${idx++}`,
+            label: `${tile.x === u.x && tile.y === u.y ? (lang === 'en' ? 'Hold+' : '原地') : `(${tile.x},${tile.y})+`}${skName(sk)}`,
+            actionKey: sk.id, endPos: { x: tile.x, y: tile.y }, resourceCost: 0, cooldownCost: 0, tags: sk.tags,
+            predicted: { targets: [], selfStatuses: sk.selfApply, resourceRestore: sk.mpRestore },
+            rawPayload: { moveTo: { x: tile.x, y: tile.y }, skill: sk, target: u, retDmg: 0 }
+          });
+          continue;
+        }
+        for (const e of enemies) {
+          const d = Math.abs(tile.x - e.x) + Math.abs(tile.y - e.y);
+          if (d < sk.rMin || d > sk.rMax || (d > 1 && !hasLOS(tile, e))) continue;
+          const res = calcDamage(u, e, sk, tile.x, tile.y);
+          const baseRes = calcDamage(u, e, basicSk, tile.x, tile.y);
+          const retDmg = (d === 1 && res.dmg < e.hp && sk.id !== 'acupoint' && !hasStatus(e, 'acupoint')) ? Math.round(calcDamage(e, u, basicSk, e.x, e.y).dmg * 0.35) : 0;
+          acts.push({
+            id: `a_${idx++}`, label: `${skName(sk)}→${uName(e)}(${res.dmg})`, actionKey: sk.id,
+            endPos: { x: tile.x, y: tile.y }, resourceCost: sk.mp, cooldownCost: sk.cd, tags: sk.tags,
+            predicted: {
+              retaliationDmg: retDmg,
+              targets: [{ unitId: e.id, damage: res.dmg, baselineDamage: baseRes.dmg, willKill: res.dmg >= e.hp, applyStatuses: sk.apply || [] }],
+              selfStatuses: []
+            },
+            rawPayload: { moveTo: { x: tile.x, y: tile.y }, skill: sk, target: e, retDmg }
+          });
+        }
+      }
+    }
+    const qg = SHARED_SKILLS.find((s) => s.isQinggong);
+    if (u.mp >= qg.mp && (u.cds[qg.id] || 0) <= 0) {
+      for (const sp of getQinggongReach(u, qg.rMax)) {
+        acts.push({
+          id: `a_${idx++}`, label: `${skName(qg)}→(${sp.x},${sp.y})`, actionKey: qg.id, endPos: { x: sp.x, y: sp.y },
+          resourceCost: qg.mp, cooldownCost: qg.cd, tags: qg.tags,
+          predicted: { targets: [], selfStatuses: qg.selfApply },
+          rawPayload: { moveTo: { x: sp.x, y: sp.y }, skill: qg, target: null, retDmg: 0 }
+        });
+      }
+    }
+    return acts;
+  }
+
+  function decideNaive(u, acts) {
+    const enemies = units.filter((e) => e.hp > 0 && e.team !== u.team);
+    let best = acts[0], bs = -9999;
+    for (const a of acts) {
+      const dmg = (a.predicted.targets || []).reduce((s, t) => s + t.damage + (t.willKill ? 200 : 0), 0);
+      const md = enemies.length ? Math.min(...enemies.map((e) => Math.abs(a.endPos.x - e.x) + Math.abs(a.endPos.y - e.y))) : 0;
+      const s = dmg * 2 - md * 8;
+      if (s > bs) { bs = s; best = a; }
+    }
+    return { action: best, stance: { stance: 'NAIVE' }, debugTop3: [{ label: best.label, score: Number((bs / 100).toFixed(2)), breakdown: { base: Number((bs / 100).toFixed(2)), tempo: 0, counterRisk: 0, plugins: {} } }] };
+  }
+
+  function initScenario(key) {
+    clearTimeout(autoTimer);
+    curScKey = key;
+    const sc = SCENARIOS[key];
+    grid = sc.map.map((r) => [...r]);
+    units = sc.units.map((u, i) => ({ ...u, maxHp: u.hp, maxMp: 100, ct: 40 + u.spd * 0.2 - i * 0.1, statuses: {}, cds: {}, lastSkillId: null, consecutiveBuffs: 0 }));
+    turnCounter = 0; stagnationTurns = 0; playerHistory = []; focusedHitsThisRound = {}; gameOver = false; floatingTexts = []; lastTrail = null;
+    lastStanceKey = 'BALANCED'; lastTop3Data = [];
+    document.getElementById('endModal').classList.remove('show');
+    document.getElementById('logBox').innerHTML = '';
+    document.getElementById('activePluginTags').innerHTML = v5Engine.listPlugins().map((n) => `<span class="tag pos">${n}</span>`).join('');
+    addLog(T().logStart(T().scBtn[key], T().diffPlain[difficulty]), 'sys');
+    advanceTurn();
+  }
+
+  function advanceTurn() {
+    if (checkEnd()) return;
+    const alive = units.filter((u) => u.hp > 0);
+    let minT = Infinity, nextU = null;
+    for (const u of alive) { const t = Math.max(0, (100 - u.ct) / u.spd); if (t < minT) { minT = t; nextU = u; } }
+    for (const u of alive) u.ct += minT * u.spd;
+    nextU.ct -= 100;
+    turnCounter++;
+    if (turnCounter % alive.length === 1) focusedHitsThisRound = {};
+    activeUnitId = nextU.id; selectedUnitId = nextU.id;
+
+    for (const k of Object.keys(nextU.cds)) if (nextU.cds[k] > 0) nextU.cds[k]--;
+    if (hasStatus(nextU, 'poisoned')) {
+      const pd = Math.round(nextU.maxHp * 0.11);
+      nextU.hp = Math.max(0, nextU.hp - pd);
+      spawnFloat(nextU.x, nextU.y, T().fltPoison(pd), '#b57dff');
+      addLog(T().logPoison(uName(nextU), pd), nextU.team);
+      if (nextU.hp <= 0) { addLog(T().logPoisonKO(uName(nextU)), 'sys'); renderAll(); return advanceTurn(); }
+    }
+    const stunned = hasStatus(nextU, 'acupoint');
+    delete nextU.statuses.defending; delete nextU.statuses.evading;
+    if (stunned) {
+      tickEnd(nextU); spawnFloat(nextU.x, nextU.y, T().fltStun, '#f09441');
+      renderAll(); autoTimer = setTimeout(advanceTurn, 480); return;
+    }
+    refreshHeat(nextU); renderAll();
+    if (nextU.team === 'red' && playerControlsRed) startPlayer(nextU);
+    else { clearDock(nextU); autoTimer = setTimeout(() => runAI(nextU), 460); }
+  }
+
+  function tickEnd(u) {
+    for (const k of ['broken_guard', 'poisoned', 'rooted', 'acupoint']) {
+      if (u.statuses[k] > 0) { u.statuses[k]--; if (u.statuses[k] <= 0) delete u.statuses[k]; }
+    }
+  }
+
+  function refreshHeat(u) {
+    const m = new Map(), ad = buildAdapter(), st = buildAIState();
+    for (const e of st.units) if (e.team !== u.team) for (const c of ad.getUnitThreatCells(e)) { const k = `${c.pos.x},${c.pos.y}`; m.set(k, (m.get(k) || 0) + c.threat); }
+    lastHeatMap = m;
+  }
+
+  function runAI(u) {
+    if (gameOver) return;
+    const st = buildAIState(), ad = buildAdapter(), acts = enumerateLegalActions(u);
+    const chk = v5Engine.validateContract(u.id, st, acts, ad);
+    const badge = document.getElementById('contractBadge');
+    badge.textContent = chk.ok ? T().contractPass : `✖ ${chk.errors[0]}`;
+    badge.style.color = chk.ok ? 'var(--green)' : 'var(--red)';
+
+    const res = (u.team === 'green' && !greenUseV5)
+      ? decideNaive(u, acts)
+      : v5Engine.decideAction(u.id, st, acts, ad, { difficulty: u.team === 'green' ? difficulty : 'HARD' });
+
+    if (res) {
+      lastStanceKey = res.stance?.stance || 'BALANCED';
+      document.getElementById('stanceBadge').textContent = T().stance[lastStanceKey] || lastStanceKey;
+      lastTop3Data = res.debugTop3 || [];
+      renderTop3();
+      execAction(u, res.action.rawPayload);
+    }
+    tickEnd(u); renderAll();
+    if (!checkEnd()) autoTimer = setTimeout(advanceTurn, 500);
+  }
+
+  function execAction(u, pl) {
+    const sx = u.x, sy = u.y;
+    if (pl.moveTo && (pl.moveTo.x !== u.x || pl.moveTo.y !== u.y)) {
+      lastTrail = { x1: sx, y1: sy, x2: pl.moveTo.x, y2: pl.moveTo.y, isQG: !!pl.skill.isQinggong };
+      u.x = pl.moveTo.x; u.y = pl.moveTo.y;
+    } else lastTrail = null;
+
+    const sk = pl.skill;
+    u.lastSkillId = sk.id; u.mp = Math.max(0, u.mp - sk.mp);
+    if (sk.cd > 0) u.cds[sk.id] = sk.cd + 1;
+    if (u.team === 'red') {
+      playerHistory.push(sk.id === 'meditate' ? 'defend' : (sk.id === 'tiyun' || sk.id === 'dart' ? 'kite' : (sk.id === 'break' ? 'burst' : 'attack')));
+      if (playerHistory.length > 8) playerHistory.shift();
+    }
+
+    if (sk.isQinggong) {
+      u.statuses.evading = 1; u.consecutiveBuffs++; stagnationTurns++;
+      spawnFloat(u.x, u.y, T().fltLeap, '#52abff');
+      addLog(T().logLeap(uName(u), u.x, u.y), u.team);
+    } else if (sk.isSelf) {
+      u.mp = Math.min(u.maxMp, u.mp + sk.mpRestore); u.statuses.defending = 1; u.consecutiveBuffs++; stagnationTurns++;
+      spawnFloat(u.x, u.y, T().fltMed(sk.mpRestore), '#38c994');
+      addLog(T().logMed(uName(u), sk.mpRestore), u.team);
+    } else if (pl.target) {
+      const t = pl.target, calc = calcDamage(u, t, sk, u.x, u.y);
+      t.hp = Math.max(0, t.hp - calc.dmg); u.consecutiveBuffs = 0; stagnationTurns = 0;
+      if (t.team === 'red') focusedHitsThisRound[t.id] = (focusedHitsThisRound[t.id] || 0) + 1;
+      spawnFloat(t.x, t.y, `-${calc.dmg}`, u.team === 'green' ? '#ff7d83' : '#ffd166');
+      for (const s of (sk.apply || [])) t.statuses[s] = s === 'acupoint' ? 1 : 2;
+      addLog(T().logHit(uName(u), skName(sk), uName(t), calc.formula), u.team);
+      if (t.hp > 0 && pl.retDmg > 0) {
+        u.hp = Math.max(0, u.hp - pl.retDmg);
+        spawnFloat(u.x, u.y, T().fltRetal(pl.retDmg), '#f09441');
+        addLog(T().logRetal(uName(t), uName(u), pl.retDmg), t.team);
+      }
+      if (t.hp <= 0) addLog(T().logKO(uName(t)), 'sys');
+      if (u.hp <= 0) addLog(T().logRetalKO(uName(u)), 'sys');
+    }
+  }
+
+  function checkEnd() {
+    const gA = units.some((u) => u.hp > 0 && u.team === 'green'), rA = units.some((u) => u.hp > 0 && u.team === 'red');
+    if (!gA || !rA) {
+      gameOver = true; clearTimeout(autoTimer);
+      document.getElementById('endTitle').textContent = rA ? T().winRed : T().winGreen;
+      document.getElementById('endDesc').textContent = T().endDesc(turnCounter, T().diffPlain[difficulty]);
+      document.getElementById('endModal').classList.add('show');
+      return true;
+    }
+    return false;
+  }
+
+  function startPlayer(u) {
+    playerMoveStart = { x: u.x, y: u.y }; playerHasMoved = false; selectedSkillId = 'slash';
+    document.getElementById('turnPrompt').textContent = T().playerPrompt(uName(u));
+    document.getElementById('btnUndo').disabled = true;
+    renderSkills(u); renderAll();
+  }
+  function clearDock(u) { document.getElementById('turnPrompt').textContent = T().aiPrompt(uName(u)); document.getElementById('skillButtons').innerHTML = ''; document.getElementById('btnUndo').disabled = true; }
+  function renderSkills(u) {
+    const box = document.getElementById('skillButtons'); box.innerHTML = '';
+    for (const sk of SHARED_SKILLS) {
+      const b = document.createElement('button'), cd = u.cds[sk.id] || 0;
+      b.className = 'skill-btn' + (selectedSkillId === sk.id ? ' active' : '');
+      b.disabled = u.mp < sk.mp || cd > 0 || (sk.isQinggong && (playerHasMoved || hasStatus(u, 'rooted')));
+      b.innerHTML = `<span>${skName(sk)}</span><small>${cd > 0 ? T().cdLbl(cd) : T().mpLbl(sk.mp)}</small>`;
+      b.onclick = () => {
+        selectedSkillId = sk.id;
+        if (sk.isSelf) { execAction(u, { moveTo: { x: u.x, y: u.y }, skill: sk, target: u, retDmg: 0 }); finishPlayer(u); }
+        else { renderSkills(u); renderAll(); }
+      };
+      box.appendChild(b);
+    }
+  }
+  function finishPlayer(u) { tickEnd(u); selectedSkillId = null; playerHasMoved = false; renderAll(); if (!checkEnd()) autoTimer = setTimeout(advanceTurn, 340); }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - r.left) * (canvas.width / r.width) - PAD_X) / TILE);
+    const gy = Math.floor(((e.clientY - r.top) * (canvas.height / r.height) - PAD_Y) / TILE);
+    hoverTile = inBounds(gx, gy) ? { x: gx, y: gy } : null;
+    updatePreviewTip();
+    renderBoard();
+  });
+
+  function updatePreviewTip() {
+    const tip = document.getElementById('previewTip');
+    if (!hoverTile) { tip.textContent = T().defaultTip; return; }
+    const u = units.find((x) => x.id === activeUnitId), tg = unitAt(hoverTile.x, hoverTile.y);
+    const sk = SHARED_SKILLS.find((s) => s.id === selectedSkillId);
+    if (u && u.team === 'red' && playerControlsRed && sk && !sk.isSelf && !sk.isQinggong && tg && tg.team !== u.team) {
+      const d = Math.abs(u.x - tg.x) + Math.abs(u.y - tg.y);
+      if (d < sk.rMin || d > sk.rMax) tip.textContent = T().outOfRange(skName(sk), sk.rMin, sk.rMax);
+      else if (d > 1 && !hasLOS(u, tg)) tip.textContent = T().blockedLOS;
+      else { const c = calcDamage(u, tg, sk, u.x, u.y); tip.textContent = T().dmgPreview(skName(sk), uName(tg), c.formula); }
+    } else {
+      tip.textContent = T().tileInspect(hoverTile.x, hoverTile.y, T().tileNames[tileType(hoverTile.x, hoverTile.y)], lastHeatMap.get(`${hoverTile.x},${hoverTile.y}`) || 0);
+    }
+  }
+
+  canvas.addEventListener('click', () => {
+    if (!hoverTile || gameOver) return;
+    const cu = unitAt(hoverTile.x, hoverTile.y);
+    if (cu) { selectedUnitId = cu.id; renderUnitCard(); }
+    const u = units.find((x) => x.id === activeUnitId);
+    if (!u || u.team !== 'red' || !playerControlsRed) return;
+    const sk = SHARED_SKILLS.find((s) => s.id === selectedSkillId);
+    if (sk && sk.isQinggong && !playerHasMoved && getQinggongReach(u, 4).some((t) => t.x === hoverTile.x && t.y === hoverTile.y)) {
+      execAction(u, { moveTo: { x: hoverTile.x, y: hoverTile.y }, skill: sk, target: null, retDmg: 0 }); finishPlayer(u); return;
+    }
+    if (sk && !sk.isSelf && !sk.isQinggong && cu && cu.team !== u.team) {
+      const d = Math.abs(u.x - cu.x) + Math.abs(u.y - cu.y);
+      if (d >= sk.rMin && d <= sk.rMax && (d <= 1 || hasLOS(u, cu))) {
+        const res = calcDamage(u, cu, sk, u.x, u.y);
+        const retDmg = (d === 1 && res.dmg < cu.hp && sk.id !== 'acupoint' && !hasStatus(cu, 'acupoint')) ? Math.round(calcDamage(cu, u, SHARED_SKILLS[0], cu.x, cu.y).dmg * 0.35) : 0;
+        execAction(u, { moveTo: { x: u.x, y: u.y }, skill: sk, target: cu, retDmg }); finishPlayer(u); return;
+      }
+    }
+    if (!playerHasMoved && getWalkableReach(u).some((t) => t.x === hoverTile.x && t.y === hoverTile.y) && (hoverTile.x !== u.x || hoverTile.y !== u.y)) {
+      u.x = hoverTile.x; u.y = hoverTile.y; playerHasMoved = true; document.getElementById('btnUndo').disabled = false;
+      if (selectedSkillId === 'tiyun') selectedSkillId = 'slash';
+      renderSkills(u); renderAll();
+    }
+  });
+
+  function spawnFloat(gx, gy, text, color) { floatingTexts.push({ x: PAD_X + gx * TILE + TILE / 2, y: PAD_Y + gy * TILE + 18, text, color, life: 42 }); }
+
+  function renderBoard() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const au = units.find((u) => u.id === activeUnitId), isPT = au && au.team === 'red' && playerControlsRed && !gameOver;
+    const wSet = new Set(isPT && !playerHasMoved ? getWalkableReach(au).map((t) => `${t.x},${t.y}`) : []);
+    const qSet = new Set(isPT && selectedSkillId === 'tiyun' && !playerHasMoved ? getQinggongReach(au, 4).map((t) => `${t.x},${t.y}`) : []);
+    const tc = T().tileCanvas;
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const px = PAD_X + x * TILE, py = PAD_Y + y * TILE, t = grid[y][x];
+        ctx.fillStyle = t === 1 ? '#2b3544' : (t === 2 ? '#3b3324' : (t === 3 ? '#21342d' : ((x + y) % 2 ? '#17202b' : '#141c26')));
+        ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+        if (t === 1) { ctx.fillStyle = '#425064'; ctx.fillRect(px + 6, py + 6, TILE - 12, TILE - 12); ctx.fillStyle = '#9aa9bc'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tc[1], px + TILE / 2, py + TILE / 2 + 4); }
+        else if (t === 2) { ctx.strokeStyle = '#c4984a'; ctx.strokeRect(px + 10, py + 14, TILE - 20, TILE - 28); ctx.fillStyle = '#e0b86c'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tc[2], px + TILE / 2, py + TILE / 2 + 4); }
+        else if (t === 3) { ctx.fillStyle = '#5cd4a6'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tc[3], px + TILE / 2, py + 13); }
+        if (showHeat && isWalkable(x, y)) { const th = lastHeatMap.get(`${x},${y}`) || 0; if (th > 0) { ctx.fillStyle = `rgba(238,99,105,${Math.min(0.36, 0.08 + th / 380)})`; ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4); } }
+        const k = `${x},${y}`;
+        if (qSet.has(k)) { ctx.fillStyle = 'rgba(173,130,255,0.28)'; ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4); }
+        else if (wSet.has(k)) { ctx.fillStyle = 'rgba(82,171,255,0.22)'; ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4); }
+        if (hoverTile && hoverTile.x === x && hoverTile.y === y) { ctx.strokeStyle = '#ecc168'; ctx.lineWidth = 2; ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4); ctx.lineWidth = 1; }
+      }
+    }
+    if (lastTrail) {
+      ctx.save(); ctx.strokeStyle = lastTrail.isQG ? '#ad82ff' : '#52abff'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(PAD_X + lastTrail.x1 * TILE + TILE / 2, PAD_Y + lastTrail.y1 * TILE + TILE / 2); ctx.lineTo(PAD_X + lastTrail.x2 * TILE + TILE / 2, PAD_Y + lastTrail.y2 * TILE + TILE / 2); ctx.stroke(); ctx.restore();
+    }
+    for (const u of units) {
+      if (u.hp <= 0) continue;
+      const cx = PAD_X + u.x * TILE + TILE / 2, cy = PAD_Y + u.y * TILE + TILE / 2;
+      if (u.id === activeUnitId) { ctx.beginPath(); ctx.arc(cx, cy, 25, 0, Math.PI * 2); ctx.strokeStyle = '#ecc168'; ctx.lineWidth = 2.4; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fillStyle = u.team === 'green' ? '#1c5c46' : '#6e262b'; ctx.fill();
+      ctx.strokeStyle = u.team === 'green' ? '#38c994' : '#ee6369'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(uShort(u), cx, cy + 4);
+      ctx.fillStyle = '#090d12'; ctx.fillRect(cx - 22, cy - 27, 44, 5); ctx.fillStyle = u.team === 'green' ? '#38c994' : '#ee6369'; ctx.fillRect(cx - 22, cy - 27, 44 * (u.hp / u.maxHp), 5);
+      ctx.fillStyle = '#090d12'; ctx.fillRect(cx - 22, cy + 22, 44, 3); ctx.fillStyle = '#52abff'; ctx.fillRect(cx - 22, cy + 22, 44 * (u.mp / u.maxMp), 3);
+      const sts = statusList(u); if (sts.length) { ctx.fillStyle = '#ecc168'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(sts.map((s) => T().status[s] || s).join('/'), cx, cy - 30); }
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i]; ctx.fillStyle = ft.color; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y);
+      ft.y -= 0.7; ft.life--; if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  function renderTurnBar() {
+    const alive = units.filter((u) => u.hp > 0).map((u) => ({ id: u.id, nameZh: u.nameZh, nameEn: u.nameEn, team: u.team, spd: u.spd, ct: u.ct }));
+    const ord = [];
+    for (let s = 0; s < 8 && alive.length; s++) {
+      let mt = Infinity, pk = null;
+      for (const u of alive) { const t = Math.max(0, (100 - u.ct) / u.spd); if (t < mt) { mt = t; pk = u; } }
+      for (const u of alive) u.ct += mt * u.spd;
+      pk.ct -= 100; ord.push(pk);
+    }
+    document.getElementById('turnBar').innerHTML = `<span style="color:var(--muted);font-size:11px">${T().spdBar(turnCounter)}</span>` +
+      ord.map((it, i) => `<div class="turn-chip ${it.team}${i === 0 ? ' now' : ''}">${uName(it)} <small style="color:var(--muted)">${it.spd}</small></div>`).join('');
+  }
+
+  function renderUnitCard() {
+    const u = units.find((x) => x.id === selectedUnitId) || units.find((x) => x.id === activeUnitId);
+    if (!u) return;
+    const st = T().stats;
+    document.getElementById('unitCard').innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><b style="color:${u.team === 'green' ? 'var(--green)' : 'var(--red)'}">${uName(u)}</b><span>(${u.x},${u.y})</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;font-size:11px">
+        <div>${st.hp}: ${u.hp}/${u.maxHp}</div><div>${st.mp}: ${u.mp}</div><div>${st.spd}: ${u.spd}</div>
+        <div>${st.atk}: ${u.atk}</div><div>${st.def}: ${u.def}</div><div>${st.mov}: ${u.move}</div>
+      </div>`;
+  }
+
+  function renderTop3() {
+    const box = document.getElementById('top3Box');
+    if (!lastTop3Data.length) { box.innerHTML = `<div style="color:var(--muted);font-size:11px">${T().waitAI}</div>`; return; }
+    box.innerHTML = lastTop3Data.map((it, i) => {
+      const b = it.breakdown || {};
+      const pts = Object.entries(b.plugins || {}).map(([k, v]) => `<span class="tag ${v >= 0 ? 'pos' : 'neg'}">${k}:${v >= 0 ? '+' : ''}${v}</span>`).join('');
+      return `<div class="top3-row ${i === 0 ? 'best' : ''}">
+        <div style="display:flex;justify-content:space-between"><b>#${i + 1} ${it.label}</b><span style="color:var(--gold)">${it.score}</span></div>
+        <div class="tags"><span class="tag">${T().baseLbl}:${b.base ?? 0}</span><span class="tag">${T().tempoLbl}:+${b.tempo ?? 0}</span><span class="tag">${T().riskLbl}:-${b.counterRisk ?? 0}</span>${pts}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function addLog(msg, cls = 'sys') {
+    const b = document.getElementById('logBox'), d = document.createElement('div');
+    d.className = `log-line ${cls}`; d.textContent = `[T${turnCounter}] ${msg}`; b.prepend(d);
+  }
+  function renderAll() { renderTurnBar(); renderUnitCard(); renderBoard(); }
+
+  // ==================== PART B: BILINGUAL PLUGIN LAB ====================
+  let curLabSc = 'htk_save';
+  const LAB_SC = {
+    htk_save: {
+      titleEn: '① HTK Economy: Hold Ultimate When ΔHTK = 0',
+      titleZh: '① HTK 精准省招：不省回合绝不乱交大招',
+      descEn: 'Enemy has 170 HP. Basic attack deals 60 (3 hits to kill). 3-CD Ultimate deals 95 (leaves 75 HP, still needs 2 basic attacks = 3 total hits!). With [HTK Economy] enabled, AI sees ΔHTK = 0 and saves MP/CD. Uncheck it to see naive greed waste the ultimate.',
+      descZh: '敌人剩 170 血：平砍 60（需 3 招），3CD 绝学 95（打完剩 75 仍需补 2 平砍 = 还是 3 招！）。装上【HTK 省招插件】果断省招平砍；取消勾选则贪伤害乱交大招。',
+      actorId: 'g1',
+      state: { units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:170, maxHp:240, atk:55, statuses:[] }] },
+      acts: [
+        { id:'basic', labelEn:'Basic Slash 60 (0 MP · 0 CD · 3 HTK)', labelZh:'平砍60 (0内·0CD·3招死)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60 }] } },
+        { id:'ult', labelEn:'Ultimate 95 (30 MP · 3 CD · Still 3 HTK)', labelZh:'破军绝学95 (30内·3CD·仍需3招)', endPos:{x:1,y:1}, resourceCost:30, cooldownCost:3, predicted:{ targets:[{ unitId:'r1', damage:95, baselineDamage:60 }] } }
+      ]
+    },
+    htk_compress: {
+      titleEn: '② HTK Compression: Unleash Burst When Cutting 3 → 2 Hits',
+      titleZh: '② HTK 跃迁：3招压成2招立刻爆发',
+      descEn: 'Enemy is at 150 HP. Basic attack still takes 3 hits, whereas Ultimate (95 DMG) leaves 55 HP — finishable in 1 basic hit next turn (ΔHTK = -1, saving a full turn!). AI immediately bursts.',
+      descZh: '敌人 150 血：绝学打 95 后剩 55 血，下回合 1 记平砍即可收割（ΔHTK = -1，省一整回合！）。',
+      actorId: 'g1',
+      state: { units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:150, maxHp:240, atk:55, statuses:[] }] },
+      acts: [
+        { id:'basic', labelEn:'Basic Slash 60 (3 HTK)', labelZh:'平砍60 (3招死)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60 }] } },
+        { id:'ult', labelEn:'Ultimate 95 (2 HTK · Saves 1 Full Turn!)', labelZh:'破军绝学95 (2招死·省1回合!)', endPos:{x:1,y:1}, resourceCost:25, cooldownCost:2, predicted:{ targets:[{ unitId:'r1', damage:95, baselineDamage:60 }] } }
+      ]
+    },
+    overkill: {
+      titleEn: '③ Overkill & Cooldown Saver: Never Waste Ult on Low HP',
+      titleZh: '③ 溢伤与冷却惜招：残血拒用3CD绝学',
+      descEn: 'Enemy has only 45 HP left — a free basic attack (60 DMG) cleanly finishes them. Uncheck [HTK Economy] to see how a greedy AI wastes a 3-CD 130-DMG ultimate.',
+      descZh: '敌人仅剩 45 血，平砍 60 即可稳杀；取消【HTK 省招插件】观察 AI 是否浪费 3CD 大招。',
+      actorId: 'g1',
+      state: { units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:45, maxHp:240, atk:55, statuses:[] }] },
+      acts: [
+        { id:'basic', labelEn:'Basic Slash 60 (0 Cost Clean Kill)', labelZh:'平砍60 (0耗稳杀)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60, willKill:true }] } },
+        { id:'ult', labelEn:'Ultimate 130 (35 MP · 3 CD · 85 Overkill)', labelZh:'大招130 (35内·3CD·溢出85伤)', endPos:{x:1,y:1}, resourceCost:35, cooldownCost:3, predicted:{ targets:[{ unitId:'r1', damage:130, baselineDamage:60, willKill:true }] } }
+      ]
+    },
+    retaliation: {
+      titleEn: '④ Retaliation Avoidance: Pick Free Ranged Poke Over Suicide Melee',
+      titleZh: '④ 即时反击博弈：残血绝不硬撞反击怪',
+      descEn: 'AI has 70 HP left. Melee strike deals 85 DMG but eats an immediate 80-DMG counter-attack (instant death!). With [Retaliation & Guard], AI steps back for a 0-counter Venom Dart.',
+      descZh: '绿方剩 70 血，近战猛砍 85 伤会立刻挨 80 反击暴毙；装上【即时反击插件】改用退一步毒镖无伤白嫖。',
+      actorId: 'g1',
+      state: { units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:70, maxHp:220, resource:80, maxResource:100, atk:65, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:190, maxHp:240, atk:85, statuses:[] }] },
+      acts: [
+        { id:'melee', labelEn:'Melee Strike 85 (Takes 80 Counter → Instant Death!)', labelZh:'近战猛砍85伤 (挨80反击暴毙!)', endPos:{x:1,y:1}, predicted:{ retaliationDmg:80, targets:[{ unitId:'r1', damage:85 }] } },
+        { id:'dart', labelEn:'Step Back Venom Dart 55+PSN (0 Counter)', labelZh:'后撤毒镖55+毒 (0反击白嫖)', endPos:{x:0,y:1}, resourceCost:15, predicted:{ retaliationDmg:0, targets:[{ unitId:'r1', damage:55, applyStatuses:['poisoned'] }] } }
+      ]
+    },
+    stoch_flip: {
+      titleEn: '⑤ Variance Risk Flip: Desperate High-Crit Comeback Gamble',
+      titleZh: '⑤ 概率方差翻转：残血绝境赌暴击翻盘',
+      descEn: 'Cornered at 40 HP vs. a 165-HP Boss: a 98% safe poke (55 DMG) guarantees defeat next turn. With [Stochastic Risk], AI flips to risk-seeking and gambles on a 72% hit / 65% crit lethal finisher!',
+      descZh: '40 血单挑 165 血 Boss，稳妥平砍 55 伤必死；装上【概率插件】在绝境自动敢赌 72% 命中 + 65% 暴击一击翻盘。',
+      actorId: 'g1',
+      state: { units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:40, maxHp:220, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:165, maxHp:240, atk:90, statuses:[] }] },
+      acts: [
+        { id:'chip', labelEn:'Safe Poke (98% Hit · 55 DMG · Doomed)', labelZh:'稳妥轻击 (98%命中·55伤·必死)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:55, hitChance:0.98, critChance:0 }] } },
+        { id:'gamble', labelEn:'All-In Crit Finisher (72% Hit · 65% Crit Lethal)', labelZh:'搏命绝杀 (72%命中·65%暴击斩杀)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:115, hitChance:0.72, critChance:0.65, critMult:1.6 }] } }
+      ]
+    },
+    fun_mercy: {
+      titleEn: '⑥ Commercial Fun Director: Mercy on Easy/Normal, Ruthless on Master',
+      titleZh: '⑥ 商业体验导演：简单/普通防围殴，困难/宗师冷血集火',
+      descEn: 'Player unit r1 already took 2 hits this round. On [Easy / Normal] with Fun Director enabled, AI spreads pressure to r2 instead of dogpiling a beginner. Switch to [Hard / Master] for ruthless focus-fire!',
+      descZh: 'r1 本回合已挨过 2 刀。把顶部难度切到【🟢简单 / 🔵普通】并开启体验导演，AI 自动转火 r2 保护新手体验；切到【🔴宗师】则继续集火。',
+      actorId: 'g1',
+      state: { focusedHitsThisRound: { r1: 2, r2: 0 }, units: [{ id:'g1', team:'green', pos:{x:1,y:1}, hp:200, maxHp:200, atk:60, archetype:'BRUISER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:105, maxHp:200, atk:60, statuses:[] }, { id:'r2', team:'red', pos:{x:1,y:2}, hp:140, maxHp:200, atk:60, statuses:[] }] },
+      acts: [
+        { id:'r1', labelEn:'Focus-Fire r1 (Already Hit 2x · 60 DMG)', labelZh:'继续集火 r1 (已挨2刀·60伤)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:60 }] } },
+        { id:'r2', labelEn:'Switch Target to r2 (Fresh · 60 DMG)', labelZh:'转火 r2 (满编·60伤)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r2', damage:60 }] } }
+      ]
+    }
+  };
+
+  function runLab() {
+    const sc = LAB_SC[curLabSc], eng = Core.createEngine();
+    if (document.getElementById('pl_htk').checked)   eng.use(window.OmniHTKPlugin.createHTKEconomyPlugin());
+    if (document.getElementById('pl_retal').checked) eng.use(window.OmniRetaliationPlugin.createRetaliationGuardPlugin());
+    if (document.getElementById('pl_stoch').checked) eng.use(window.OmniStochasticPlugin.createStochasticRiskPlugin());
+    if (document.getElementById('pl_squad').checked) eng.use(window.OmniSquadPlugin.createSquadBodyBlockPlugin());
+    if (document.getElementById('pl_fun').checked)   eng.use(window.OmniFunDirectorPlugin.createFunDirectorPlugin());
+
+    const localizedActs = sc.acts.map((a) => ({ ...a, label: lang === 'en' ? a.labelEn : a.labelZh }));
+    const dec = eng.decideAction(sc.actorId, sc.state, localizedActs, {}, { difficulty, rng: () => 0.99 });
+    document.getElementById('labTitle').textContent = lang === 'en' ? sc.titleEn : sc.titleZh;
+    document.getElementById('labDesc').textContent = lang === 'en' ? sc.descEn : sc.descZh;
+    document.getElementById('labDiffLbl').textContent = T().labDiffInfo(T().diffPlain[difficulty], dec.activePlugins.length);
+    document.getElementById('labOut').innerHTML = dec.debugTop3.map((c, i) => {
+      const b = c.breakdown || {};
+      const pts = Object.entries(b.plugins || {}).map(([k, v]) => `<span class="tag ${v >= 0 ? 'pos' : 'neg'}">${k}: ${v >= 0 ? '+' : ''}${v}</span>`).join('');
+      return `<div class="top3-row ${i === 0 ? 'best' : ''}" style="padding:10px 12px">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><b>${i === 0 ? T().labWinner : `#${i + 1} `}${c.label}</b><span style="color:var(--gold);font-weight:700">${T().labTotal} ${c.score}</span></div>
+        <div class="tags"><span class="tag">${T().baseLbl}:${b.base}</span><span class="tag">${T().tempoLbl}:+${b.tempo}</span><span class="tag">${T().riskLbl}:-${b.counterRisk}</span>${pts}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // -------------------- Apply Language Across Entire UI --------------------
+  function applyLanguage() {
+    const t = T();
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = t.pageTitle;
+    document.getElementById('hdrTitle').textContent = t.hdrTitle;
+    document.getElementById('btnLang').textContent = t.langSwitch;
+    document.getElementById('tabArena').textContent = t.tabArena;
+    document.getElementById('tabLab').textContent = t.tabLab;
+    document.querySelectorAll('[data-diff]').forEach((b) => { b.textContent = t.diff[b.dataset.diff]; });
+    document.querySelectorAll('[data-sc]').forEach((b) => { b.textContent = t.scBtn[b.dataset.sc]; });
+    document.querySelectorAll('[data-lsc]').forEach((b) => { b.textContent = t.labBtns[b.dataset.lsc]; });
+
+    document.getElementById('btnMode').textContent = playerControlsRed ? t.modePlayer : t.modeWatch;
+    document.getElementById('btnBrain').textContent = greenUseV5 ? t.brainV5 : t.brainNaive;
+    document.getElementById('btnHeat').textContent = t.heatBtn;
+    document.getElementById('btnReset').textContent = t.resetBtn;
+    document.getElementById('btnRec').textContent = (mediaRecorder && mediaRecorder.state === 'recording') ? t.recStop : t.recStart;
+    document.getElementById('btnUndo').textContent = t.undoBtn;
+    document.getElementById('btnStepAI').textContent = t.stepBtn;
+
+    document.getElementById('lblPlugins').textContent = t.lblPlugins;
+    document.getElementById('contractBadge').textContent = t.contractPass;
+    document.getElementById('lblUnitCard').textContent = t.lblUnitCard;
+    document.getElementById('stanceBadge').textContent = t.stance[lastStanceKey] || lastStanceKey;
+    document.getElementById('lblTop3').textContent = t.lblTop3;
+    document.getElementById('lblLog').textContent = t.lblLog;
+    document.getElementById('btnModalRestart').textContent = t.playAgain;
+
+    document.getElementById('lblLabToggle').textContent = t.lblLabToggle;
+    document.getElementById('lblPlHtk').textContent = t.lblPlHtk;
+    document.getElementById('lblPlRetal').textContent = t.lblPlRetal;
+    document.getElementById('lblPlStoch').textContent = t.lblPlStoch;
+    document.getElementById('lblPlSquad').textContent = t.lblPlSquad;
+    document.getElementById('lblPlFun').textContent = t.lblPlFun;
+    document.getElementById('lblLabTip').textContent = t.lblLabTip;
+
+    const au = units.find((u) => u.id === activeUnitId);
+    if (au) {
+      if (au.team === 'red' && playerControlsRed && !gameOver) {
+        document.getElementById('turnPrompt').textContent = t.playerPrompt(uName(au));
+        renderSkills(au);
+      } else {
+        document.getElementById('turnPrompt').textContent = t.aiPrompt(uName(au));
+      }
+    }
+    updatePreviewTip();
+    renderTop3();
+    renderAll();
+    runLab();
+  }
+
+  // -------------------- Event Bindings --------------------
+  const tabArena = document.getElementById('tabArena'), tabLab = document.getElementById('tabLab');
+  const viewArena = document.getElementById('viewArena'), viewLab = document.getElementById('viewLab');
+  tabArena.onclick = () => { tabArena.classList.add('active'); tabLab.classList.remove('active'); viewArena.classList.add('show'); viewLab.classList.remove('show'); };
+  tabLab.onclick = () => { tabLab.classList.add('active'); tabArena.classList.remove('active'); viewLab.classList.add('show'); viewArena.classList.remove('show'); runLab(); };
+
+  document.getElementById('btnLang').onclick = () => { lang = (lang === 'en' ? 'zh' : 'en'); applyLanguage(); };
+
+  document.querySelectorAll('[data-diff]').forEach((b) => b.onclick = () => {
+    difficulty = b.dataset.diff;
+    document.querySelectorAll('[data-diff]').forEach((x) => x.classList.remove('active')); b.classList.add('active');
+    addLog(T().logDiff(T().diffPlain[difficulty]), 'sys');
+    runLab();
+  });
+  document.querySelectorAll('[data-sc]').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('[data-sc]').forEach((x) => x.classList.remove('active')); b.classList.add('active');
+    initScenario(b.dataset.sc);
+  });
+  document.querySelectorAll('[data-lsc]').forEach((b) => b.onclick = () => {
+    curLabSc = b.dataset.lsc;
+    document.querySelectorAll('[data-lsc]').forEach((x) => x.classList.remove('active')); b.classList.add('active');
+    runLab();
+  });
+  document.querySelectorAll('#viewLab input[type=checkbox]').forEach((c) => c.onchange = runLab);
+
+  document.getElementById('btnMode').onclick = (e) => {
+    playerControlsRed = !playerControlsRed;
+    e.target.textContent = playerControlsRed ? T().modePlayer : T().modeWatch;
+    e.target.classList.toggle('active', playerControlsRed);
+    const au = units.find((u) => u.id === activeUnitId);
+    if (!playerControlsRed && au && au.team === 'red' && !gameOver) runAI(au);
+  };
+  document.getElementById('btnBrain').onclick = (e) => { greenUseV5 = !greenUseV5; e.target.textContent = greenUseV5 ? T().brainV5 : T().brainNaive; };
+  document.getElementById('btnHeat').onclick = (e) => { showHeat = !showHeat; e.target.classList.toggle('active', showHeat); renderBoard(); };
+  document.getElementById('btnUndo').onclick = () => {
+    const u = units.find((x) => x.id === activeUnitId);
+    if (u && playerMoveStart && playerHasMoved) { u.x = playerMoveStart.x; u.y = playerMoveStart.y; playerHasMoved = false; document.getElementById('btnUndo').disabled = true; renderSkills(u); renderAll(); }
+  };
+  document.getElementById('btnStepAI').onclick = () => { const u = units.find((x) => x.id === activeUnitId); if (u && !gameOver) { clearTimeout(autoTimer); runAI(u); } };
+  document.getElementById('btnReset').onclick = () => initScenario(curScKey);
+  document.getElementById('btnModalRestart').onclick = () => initScenario(curScKey);
+  document.getElementById('btnRec').onclick = (e) => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); e.target.textContent = T().recStart; e.target.classList.remove('rec-on'); return; }
+    try {
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm' });
+      mediaRecorder.ondataavailable = (ev) => { if (ev.data.size) recordedChunks.push(ev.data); };
+      mediaRecorder.onstop = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(recordedChunks, { type: 'video/webm' })); a.download = `OmniTacticsAI_v5_${curScKey}_${difficulty}.webm`; a.click(); };
+      mediaRecorder.start(); e.target.textContent = T().recStop; e.target.classList.add('rec-on');
+    } catch (err) { alert(T().noRec + err.message); }
+  };
+
+  function loop() { if (floatingTexts.length > 0) renderBoard(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  applyLanguage();
+  initScenario('mirror');
+})();
+</script>
+</body>
+</html>

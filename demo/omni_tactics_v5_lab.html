@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OmniTacticsAI v5.0 · Plugin Toggle Lab (EN / 中文)</title>
+<script src="../core/omniTacticsCore_v5.js"></script>
+<script src="../plugins/plugin_htk_economy.js"></script>
+<script src="../plugins/plugin_retaliation_guard.js"></script>
+<script src="../plugins/plugin_stochastic_risk.js"></script>
+<script src="../plugins/plugin_bodyblock_squad.js"></script>
+<script src="../plugins/plugin_fun_director.js"></script>
+<style>
+  :root { --bg:#0d1218; --panel:#161e29; --panel2:#1e2836; --border:#2b384c; --text:#eaf0f8; --muted:#8ea2ba; --gold:#ecc168; --green:#38c994; --red:#ee6369; --blue:#52abff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; font-size:13px; }
+  header { background:linear-gradient(180deg,#1a2433,#131a24); border-bottom:1px solid var(--border); padding:12px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+  .badge { background:rgba(56,201,148,.16); color:var(--green); border:1px solid rgba(56,201,148,.45); padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; }
+  .bar { padding:10px 18px; background:#111720; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:6px; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 11px; font-size:12px; cursor:pointer; }
+  button:hover { border-color:var(--gold); }
+  button.active { background:rgba(236,193,104,.18); border-color:var(--gold); color:var(--gold); font-weight:700; }
+  button.lang-btn { border-color:rgba(82,171,255,.55); color:var(--blue); font-weight:700; }
+  main { max-width:1180px; margin:16px auto; padding:0 16px; display:grid; grid-template-columns:325px 1fr; gap:14px; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:13px 15px; margin-bottom:12px; }
+  .title { color:var(--gold); font-weight:700; margin-bottom:8px; display:flex; justify-content:space-between; }
+  label.pl { display:flex; align-items:center; justify-content:space-between; background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:7px 10px; margin-bottom:6px; cursor:pointer; }
+  label.pl input { accent-color: var(--green); transform:scale(1.15); }
+  .desc { background:rgba(82,171,255,.08); border:1px solid rgba(82,171,255,.28); border-radius:6px; padding:9px 11px; margin-bottom:12px; color:#d2deec; }
+  .row { background:var(--panel2); border:1px solid var(--border); border-radius:7px; padding:10px 12px; margin-bottom:8px; }
+  .row.win { border-color:var(--green); box-shadow:0 0 10px rgba(56,201,148,.18); }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; font-size:11px; color:var(--muted); }
+  .tag { background:#121821; border:1px solid var(--border); border-radius:4px; padding:2px 6px; }
+  .tag.pos { color:var(--green); border-color:rgba(56,201,148,.4); }
+  .tag.neg { color:var(--red); border-color:rgba(238,99,105,.4); }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="badge">OmniTacticsAI v5.0</span>
+    <h1 id="hdr" style="font-size:15px"></h1>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button data-diff="EASY"></button>
+    <button data-diff="NORMAL"></button>
+    <button data-diff="HARD"></button>
+    <button data-diff="MASTER" class="active"></button>
+    <button id="btnLang" class="lang-btn"></button>
+  </div>
+</header>
+
+<div class="bar" id="scBar">
+  <button class="active" data-sc="htk_save"></button>
+  <button data-sc="htk_compress"></button>
+  <button data-sc="overkill"></button>
+  <button data-sc="retaliation"></button>
+  <button data-sc="stoch_flip"></button>
+  <button data-sc="fun_mercy"></button>
+</div>
+
+<main>
+  <div>
+    <div class="card">
+      <div class="title"><span id="plHdr"></span></div>
+      <label class="pl"><span id="pl1"></span><input type="checkbox" id="pl_htk" checked /></label>
+      <label class="pl"><span id="pl2"></span><input type="checkbox" id="pl_retal" checked /></label>
+      <label class="pl"><span id="pl3"></span><input type="checkbox" id="pl_stoch" checked /></label>
+      <label class="pl"><span id="pl4"></span><input type="checkbox" id="pl_squad" checked /></label>
+      <label class="pl"><span id="pl5"></span><input type="checkbox" id="pl_fun" checked /></label>
+      <div id="plTip" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="title"><span id="scTitle"></span><span id="diffLbl" style="font-size:11px;color:var(--blue)"></span></div>
+      <div class="desc" id="scDesc"></div>
+      <div id="outBox"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const urlLang = new URLSearchParams(window.location.search).get('lang');
+  let lang = (urlLang === 'zh' || urlLang === 'en') ? urlLang : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  let curSc = 'htk_save', difficulty = 'MASTER';
+
+  const UI = {
+    en: {
+      hdr: 'Micro-Kernel + Pluggable Tactical AI Lab', langBtn: '🌐 切换到中文',
+      diff: { EASY:'🟢 Easy', NORMAL:'🔵 Normal', HARD:'🟠 Hard', MASTER:'🔴 Master' },
+      diffPlain: { EASY:'Easy', NORMAL:'Normal', HARD:'Hard', MASTER:'Master' },
+      plHdr: '🔌 Toggle Plugins Live', plTip: 'Uncheck a plugin to see how the bare micro-kernel behaves vs. the full tactical stack!',
+      pls: ['✂️ HTK Economy & Overkill Saver', '🛡️ Retaliation & Guard Trading', '🎲 Stochastic Steady vs. Gamble', '🏰 Squad Focus & Body-Blocking', '🎭 Commercial Fun Director'],
+      info: (d, n) => `Difficulty: ${d} | ${n} plugins loaded`, win: '✅ Selected: ', score: 'Score', base: 'Kernel Base', tempo: 'Tempo', risk: '2-Ply Counter',
+      btns: { htk_save:'✂️① HTK Save (ΔHTK=0)', htk_compress:'⚡② HTK Compress (3→2)', overkill:'💰③ Overkill Saver', retaliation:'🛡️④ Retaliation Trade', stoch_flip:'🎲⑤ Risk Flip Gamble', fun_mercy:'🎭⑥ Fun Director Mercy' }
+    },
+    zh: {
+      hdr: '微内核 + 可插拔插件实验室（武侠/经典战棋调优）', langBtn: '🌐 Switch to EN',
+      diff: { EASY:'🟢 简单', NORMAL:'🔵 普通', HARD:'🟠 困难', MASTER:'🔴 宗师' },
+      diffPlain: { EASY:'简单', NORMAL:'普通', HARD:'困难', MASTER:'宗师' },
+      plHdr: '🔌 实时勾选插件（立刻看结果变化）', plTip: '试着把左侧插件取消勾选，立刻对比【纯微内核】与【装上插件后】的决策逆转！',
+      pls: ['✂️ HTK 省招与溢伤惜招', '🛡️ 即时反击与援护博弈', '🎲 概率稳杀 / 绝境赌命', '🏰 肉盾卡位与集火黑板', '🎭 商业体验导演 (Fun Director)'],
+      info: (d, n) => `当前难度：${d} ｜ 已载入 ${n} 个插件`, win: '✅ 最终选中：', score: '总分', base: '微内核基础', tempo: '下回合势能', risk: '2-Ply反打',
+      btns: { htk_save:'✂️① HTK 省招：不省回合拒交大', htk_compress:'⚡② HTK 跃迁：3招压2招爆发', overkill:'💰③ 溢伤惜招：残血拒交3CD绝学', retaliation:'🛡️④ 即时反击：改选远程白嫖', stoch_flip:'🎲⑤ 概率博弈：绝境赌暴击', fun_mercy:'🎭⑥ 体验导演：普通防围殴' }
+    }
+  };
+
+  const SC = {
+    htk_save: {
+      titleEn:'① HTK Economy: Hold Ultimate When ΔHTK = 0', titleZh:'① 单目标精准 HTK 省招：不省回合绝不乱交大招',
+      descEn:'Enemy has 170 HP. Basic Slash (60) takes 3 hits. 3-CD Ultimate (95) leaves 75 HP, still needing 2 basic hits (= 3 total hits). With HTK Economy enabled, AI saves CD & MP.',
+      descZh:'敌人剩 170 血：平砍 60（需 3 招），3CD 绝学 95（打完剩 75 仍需补 2 平砍 = 还是 3 招！）。装上 HTK 插件果断省招。',
+      actorId:'g1', state:{ units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:170, maxHp:240, atk:55, statuses:[] }] },
+      acts:[{ id:'basic', lEn:'Basic Slash 60 (0 MP · 0 CD · 3 HTK)', lZh:'平砍60 (0内·0CD·3招死)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60 }] } }, { id:'ult', lEn:'Ultimate 95 (30 MP · 3 CD · Still 3 HTK)', lZh:'破军绝学95 (30内·3CD·仍需3招)', endPos:{x:1,y:1}, resourceCost:30, cooldownCost:3, predicted:{ targets:[{ unitId:'r1', damage:95, baselineDamage:60 }] } }]
+    },
+    htk_compress: {
+      titleEn:'② HTK Compression: Burst When 3 Hits → 2 Hits', titleZh:'② HTK 跃迁：3招压成2招立刻爆发',
+      descEn:'Enemy drops to 150 HP: Ultimate (95) leaves 55 HP, finishable in 1 basic hit next turn (ΔHTK = -1). AI unleashes burst immediately.',
+      descZh:'敌人降到 150 血：绝学打 95 剩 55 血，下回合 1 记平砍即可收割（ΔHTK = -1，省 1 整回合！）。',
+      actorId:'g1', state:{ units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:150, maxHp:240, atk:55, statuses:[] }] },
+      acts:[{ id:'basic', lEn:'Basic Slash 60 (3 HTK)', lZh:'平砍60 (需3招打死)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60 }] } }, { id:'ult', lEn:'Ultimate 95 (2 HTK · Saves 1 Turn!)', lZh:'破军绝学95 (2招死·省1整回合!)', endPos:{x:1,y:1}, resourceCost:25, cooldownCost:2, predicted:{ targets:[{ unitId:'r1', damage:95, baselineDamage:60 }] } }]
+    },
+    overkill: {
+      titleEn:'③ Overkill & CD Saver: Clean Basic Finish', titleZh:'③ 溢伤与冷却惜招：残血拒用3CD绝学',
+      descEn:'Enemy has 45 HP left. Basic Slash (60) cleanly kills at 0 cost; HTK Economy penalizes wasting a 3-CD 130-DMG ultimate.',
+      descZh:'敌人仅剩 45 血，0 耗平砍 60 即可稳杀，HTK 插件重罚交 3CD 大招的溢伤浪费。',
+      actorId:'g1', state:{ units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:240, maxHp:240, resource:80, maxResource:100, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:45, maxHp:240, atk:55, statuses:[] }] },
+      acts:[{ id:'basic', lEn:'Basic Slash 60 (0 Cost Kill)', lZh:'平砍60 (0耗稳杀)', endPos:{x:1,y:1}, resourceCost:0, cooldownCost:0, predicted:{ targets:[{ unitId:'r1', damage:60, baselineDamage:60, willKill:true }] } }, { id:'ult', lEn:'Ultimate 130 (35 MP · 3 CD · 85 Overkill)', lZh:'大招130 (35内·3CD·溢出85伤)', endPos:{x:1,y:1}, resourceCost:35, cooldownCost:3, predicted:{ targets:[{ unitId:'r1', damage:130, baselineDamage:60, willKill:true }] } }]
+    },
+    retaliation: {
+      titleEn:'④ Retaliation Avoidance: Free Ranged Poke', titleZh:'④ 即时反击博弈：残血改选远程白嫖',
+      descEn:'AI has 70 HP left; melee eats 80 counter-DMG (instant death). Retaliation plugin switches to step-back Venom Dart (0 counter).',
+      descZh:'绿方剩 70 血，近战猛砍会立刻挨 80 反击当场暴毙；反击插件改用后撤毒镖无伤白嫖。',
+      actorId:'g1', state:{ units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:70, maxHp:220, resource:80, maxResource:100, atk:65, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:190, maxHp:240, atk:85, statuses:[] }] },
+      acts:[{ id:'melee', lEn:'Melee 85 (Takes 80 Counter → Death!)', lZh:'近战猛砍85 (挨80反击暴毙!)', endPos:{x:1,y:1}, predicted:{ retaliationDmg:80, targets:[{ unitId:'r1', damage:85 }] } }, { id:'dart', lEn:'Step Back Venom Dart 55+PSN (0 Counter)', lZh:'后撤毒镖55+毒 (0反击白嫖)', endPos:{x:0,y:1}, resourceCost:15, predicted:{ retaliationDmg:0, targets:[{ unitId:'r1', damage:55, applyStatuses:['poisoned'] }] } }]
+    },
+    stoch_flip: {
+      titleEn:'⑤ Stochastic Risk Flip: Desperate Crit Gamble', titleZh:'⑤ 概率稳杀 vs 绝境赌命',
+      descEn:'Cornered at 40 HP vs. 165 HP Boss: safe poke guarantees loss next turn. Stochastic plugin flips risk attitude and gambles on crit lethal.',
+      descZh:'绝境仅剩 40 血面对 165 血强敌，稳妥平砍必输；概率插件自动转为敢赌高暴击翻盘。',
+      actorId:'g1', state:{ units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:40, maxHp:220, atk:60, archetype:'SKIRMISHER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:165, maxHp:240, atk:90, statuses:[] }] },
+      acts:[{ id:'chip', lEn:'Safe Poke (98% Hit · 55 DMG · Doomed)', lZh:'稳妥轻击 (98%命中·55伤·必死)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:55, hitChance:0.98, critChance:0 }] } }, { id:'gamble', lEn:'All-In Gamble (72% Hit · 65% Crit Lethal)', lZh:'搏命绝杀 (72%命中·65%暴击斩杀)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:115, hitChance:0.72, critChance:0.65, critMult:1.6 }] } }]
+    },
+    fun_mercy: {
+      titleEn:'⑥ Fun Director: Spread Pressure on Easy/Normal', titleZh:'⑥ 体验导演：简单/普通防过度围殴，宗师冷血集火',
+      descEn:'r1 already took 2 hits this round. Switch difficulty to Easy/Normal to see Fun Director redirect attacks to r2; Master keeps focus-firing.',
+      descZh:'r1 本回合已挨过 2 刀。切到简单/普通难度，体验导演会自动转火 r2 保护新手体验；切到宗师则无情集火。',
+      actorId:'g1', state:{ focusedHitsThisRound:{ r1:2, r2:0 }, units:[{ id:'g1', team:'green', pos:{x:1,y:1}, hp:200, maxHp:200, atk:60, archetype:'BRUISER', statuses:[] }, { id:'r1', team:'red', pos:{x:2,y:1}, hp:105, maxHp:200, atk:60, statuses:[] }, { id:'r2', team:'red', pos:{x:1,y:2}, hp:140, maxHp:200, atk:60, statuses:[] }] },
+      acts:[{ id:'r1', lEn:'Focus-Fire r1 (Hit 2x · 60 DMG)', lZh:'继续集火 r1 (已挨2刀·60伤)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r1', damage:60 }] } }, { id:'r2', lEn:'Switch Target to r2 (Fresh · 60 DMG)', lZh:'转火 r2 (满编·60伤)', endPos:{x:1,y:1}, predicted:{ targets:[{ unitId:'r2', damage:60 }] } }]
+    }
+  };
+
+  function run() {
+    const u = UI[lang], sc = SC[curSc];
+    document.getElementById('hdr').textContent = u.hdr;
+    document.getElementById('btnLang').textContent = u.langBtn;
+    document.getElementById('plHdr').textContent = u.plHdr;
+    document.getElementById('plTip').textContent = u.plTip;
+    u.pls.forEach((txt, i) => { document.getElementById('pl' + (i + 1)).textContent = txt; });
+    document.querySelectorAll('[data-diff]').forEach((b) => { b.textContent = u.diff[b.dataset.diff]; });
+    document.querySelectorAll('[data-sc]').forEach((b) => { b.textContent = u.btns[b.dataset.sc]; });
+
+    const eng = window.OmniTacticsCore.createEngine();
+    if (document.getElementById('pl_htk').checked)   eng.use(window.OmniHTKPlugin.createHTKEconomyPlugin());
+    if (document.getElementById('pl_retal').checked) eng.use(window.OmniRetaliationPlugin.createRetaliationGuardPlugin());
+    if (document.getElementById('pl_stoch').checked) eng.use(window.OmniStochasticPlugin.createStochasticRiskPlugin());
+    if (document.getElementById('pl_squad').checked) eng.use(window.OmniSquadPlugin.createSquadBodyBlockPlugin());
+    if (document.getElementById('pl_fun').checked)   eng.use(window.OmniFunDirectorPlugin.createFunDirectorPlugin());
+
+    const acts = sc.acts.map((a) => ({ ...a, label: lang === 'en' ? a.lEn : a.lZh }));
+    const dec = eng.decideAction(sc.actorId, sc.state, acts, {}, { difficulty, rng: () => 0.99 });
+    document.getElementById('scTitle').textContent = lang === 'en' ? sc.titleEn : sc.titleZh;
+    document.getElementById('scDesc').textContent = lang === 'en' ? sc.descEn : sc.descZh;
+    document.getElementById('diffLbl').textContent = u.info(u.diffPlain[difficulty], dec.activePlugins.length);
+
+    document.getElementById('outBox').innerHTML = dec.debugTop3.map((c, idx) => {
+      const b = c.breakdown || {};
+      const plTags = Object.entries(b.plugins || {}).map(([k, v]) =>
+        `<span class="tag ${v >= 0 ? 'pos' : 'neg'}">${k}: ${v >= 0 ? '+' : ''}${v}</span>`
+      ).join('');
+      return `<div class="row ${idx === 0 ? 'win' : ''}">
+        <div style="display:flex;justify-content:space-between;font-weight:700">
+          <span>${idx === 0 ? u.win : `#${idx + 1} `}${c.label}</span>
+          <span style="color:var(--gold)">${u.score} ${c.score}</span>
+        </div>
+        <div class="tags">
+          <span class="tag">${u.base}: ${b.base}</span>
+          <span class="tag">${u.tempo}: +${b.tempo}</span>
+          <span class="tag">${u.risk}: -${b.counterRisk}</span>
+          ${plTags}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('btnLang').onclick = () => { lang = (lang === 'en' ? 'zh' : 'en'); run(); };
+  document.querySelectorAll('[data-sc]').forEach((b) => b.onclick = () => { curSc = b.dataset.sc; document.querySelectorAll('[data-sc]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); run(); });
+  document.querySelectorAll('[data-diff]').forEach((b) => b.onclick = () => { difficulty = b.dataset.diff; document.querySelectorAll('[data-diff]').forEach((x) => x.classList.remove('active')); b.classList.add('active'); run(); });
+  document.querySelectorAll('input[type=checkbox]').forEach((c) => c.onchange = run);
+  run();
+})();
+</script>
+</body>
+</html>
